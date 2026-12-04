@@ -2,14 +2,12 @@
 
 namespace App\Models;
 
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class Pengguna extends Authenticatable implements FilamentUser
+class Pengguna extends Authenticatable
 {
     use HasFactory, Notifiable;
 
@@ -53,11 +51,6 @@ class Pengguna extends Authenticatable implements FilamentUser
     public function getRememberTokenName(): string
     {
         return 'ingat_token';
-    }
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->peran === 'admin';
     }
 
     public function adalahAdmin(): bool
