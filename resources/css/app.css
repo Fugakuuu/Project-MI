@@ -1,0 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 100 33% 98%;
+        --foreground: 148 21% 14%;
+        --card: 0 0% 100%;
+        --card-foreground: 148 21% 14%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 148 21% 14%;
+        --primary: 158 95% 17%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 138 35% 94%;
+        --secondary-foreground: 158 95% 17%;
+        --muted: 120 18% 94%;
+        --muted-foreground: 146 8% 41%;
+        --accent: 138 35% 94%;
+        --accent-foreground: 158 95% 17%;
+        --destructive: 0 72% 51%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 112 18% 89%;
+        --input: 112 18% 87%;
+        --ring: 158 95% 17%;
+        --radius: 0.75rem;
+    }
+
+    * {
+        @apply border-border;
+    }
+
+    html {
+        min-height: 100%;
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+        min-height: 100%;
+    }
+}

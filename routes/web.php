@@ -1,0 +1,53 @@
+<?php
+
+use App\Http\Controllers\AdminPanelController;
+use App\Http\Controllers\AutentikasiController;
+use App\Http\Controllers\WaliBerandaController;
+use App\Http\Controllers\WaliRiwayatController;
+use App\Http\Controllers\WaliTagihanController;
+use Illuminate\Support\Facades\Route;
+
+// Rute Tamu
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AutentikasiController::class, 'tampilkanForm'])->name('login');
+    Route::post('/login', [AutentikasiController::class, 'masuk'])->name('login.submit');
+    Route::post('/register', [AutentikasiController::class, 'daftar'])->name('register.submit');
+});
+
+// Halaman utama SmartFalah
+Route::get('/', function () {
+    return auth()->check()
+        ? (auth()->user()->adalahAdmin() ? redirect()->route('admin.beranda') : redirect()->route('dashboard'))
+        : redirect()->route('login');
+});
+
+// Panel Admin (React + shadcn/ui)
+Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->group(function () {
+    Route::get('/', [AdminPanelController::class, 'beranda'])->name('beranda');
+    Route::get('/siswa', [AdminPanelController::class, 'siswa'])->name('siswa');
+    Route::post('/siswa', [AdminPanelController::class, 'simpanSiswa'])->name('siswa.store');
+    Route::post('/siswa/{siswa}', [AdminPanelController::class, 'perbaruiSiswa'])->name('siswa.update');
+    Route::get('/kelas', [AdminPanelController::class, 'kelas'])->name('kelas');
+    Route::post('/kelas', [AdminPanelController::class, 'simpanKelas'])->name('kelas.store');
+    Route::get('/pembayaran', [AdminPanelController::class, 'pembayaran'])->name('pembayaran');
+    Route::post('/pembayaran/cash', [AdminPanelController::class, 'simpanPembayaranTunai'])->name('pembayaran.cash');
+    Route::post('/pembayaran/{pembayaran}/verify', [AdminPanelController::class, 'verifikasiPembayaran'])->name('pembayaran.verify');
+    Route::get('/riwayat', [AdminPanelController::class, 'riwayat'])->name('riwayat');
+    Route::get('/laporan/keuangan', [AdminPanelController::class, 'laporanKeuangan'])->name('laporan.keuangan');
+    Route::get('/laporan/rekap', [AdminPanelController::class, 'laporanRekap'])->name('laporan.rekap');
+    Route::get('/pengaturan', [AdminPanelController::class, 'pengaturan'])->name('pengaturan');
+    Route::post('/pengaturan', [AdminPanelController::class, 'perbaruiPengaturan'])->name('pengaturan.update');
+    Route::post('/tagihan/generate', [AdminPanelController::class, 'terbitkanTagihan'])->name('tagihan.generate');
+    Route::get('/export', [AdminPanelController::class, 'eksporCsv'])->name('export');
+});
+
+// Rute Wali Murid
+Route::middleware(['auth', 'role:parent'])->group(function () {
+    Route::get('/dashboard', [WaliBerandaController::class, 'index'])->name('dashboard');
+    Route::get('/pembayaran', [WaliTagihanController::class, 'index'])->name('pembayaran');
+    Route::post('/pembayaran/{tagihan}/upload', [WaliTagihanController::class, 'unggahBukti'])->name('pembayaran.upload');
+    Route::get('/riwayat', [WaliRiwayatController::class, 'index'])->name('riwayat');
+});
+
+// Keluar
+Route::post('/logout', [AutentikasiController::class, 'keluar'])->name('logout')->middleware('auth');

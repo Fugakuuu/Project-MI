@@ -1,0 +1,711 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\KategoriTagihan;
+use App\Models\Kelas;
+use App\Models\Pembayaran;
+use App\Models\PengaturanSekolah;
+use App\Models\Pengguna;
+use App\Models\Siswa;
+use App\Models\Tagihan;
+use App\Services\LayananTagihan;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class AdminPanelController extends Controller
+{
+    private function propertiBersama(): array
+    {
+        $pengguna = Auth::user();
+        $pengaturan = PengaturanSekolah::saatIni();
+
+        return [
+            'user' => [
+                'name' => $pengguna->nama,
+                'email' => $pengguna->email ?: ($pengguna->nama_pengguna . '@minurulfalah.sch.id'),
+            ],
+            'setting' => [
+                'school_name' => $pengaturan?->nama_sekolah ?? 'MI Nurul Falah',
+                'academic_year' => $pengaturan?->tahun_ajaran ?? '2026 / 2027',
+                'bank_name' => $pengaturan?->nama_bank ?? 'Bank BRI',
+                'bank_account_no' => $pengaturan?->no_rekening ?? '',
+                'bank_account_name' => $pengaturan?->atas_nama_rekening ?? '',
+                'default_spp' => (float) ($pengaturan?->nominal_spp_default ?? 55000),
+                'default_lks' => (float) ($pengaturan?->nominal_lks_default ?? 150000),
+            ],
+            'success' => session('success'),
+            'errors' => session('errors') ? session('errors')->all() : [],
+        ];
+    }
+
+    private function tampilkanAdmin(string $halaman, string $judul, array $properti = []): View
+    {
+        return view('layouts.react', [
+            'title' => $judul . ' — SMARTFALAH Admin',
+            'page' => $halaman,
+            'props' => array_merge($this->propertiBersama(), $properti),
+        ]);
+    }
+
+    public function beranda(Request $request): View|JsonResponse
+    {
+        $totalSiswa = Siswa::count();
+        $jumlahSiswaLunas = Siswa::whereHas('daftarTagihan')
+            ->whereDoesntHave('daftarTagihan', fn ($q) => $q->where('status', '!=', 'paid'))
+            ->count();
+        $jumlahSiswaBelum = max(0, $totalSiswa - $jumlahSiswaLunas);
+        $persenLunas = $totalSiswa ? round(($jumlahSiswaLunas / $totalSiswa) * 100, 1) : 0;
+        $persenBelum = $totalSiswa ? round(($jumlahSiswaBelum / $totalSiswa) * 100, 1) : 0;
+        $totalPemasukan = (float) Pembayaran::where('status', 'approved')->sum('jumlah_bayar');
+
+        $kueri = Tagihan::with(['siswa.kelas', 'kategori', 'pembayaranTerakhir'])
+            ->orderByDesc('tahun')
+            ->orderByDesc('bulan');
+
+        if ($cari = trim((string) $request->query('q', ''))) {
+            $kueri->whereHas('siswa', function ($q) use ($cari) {
+                $q->where('nama', 'like', "%{$cari}%")
+                    ->orWhere('nisn', 'like', "%{$cari}%");
+            });
+        }
+        if ($kelasId = $request->query('kelas')) {
+            $kueri->whereHas('siswa', fn ($q) => $q->where('kelas_id', $kelasId));
+        }
+        if ($kategoriId = $request->query('jenis')) {
+            $kueri->where('kategori_id', $kategoriId);
+        }
+        if ($status = $request->query('status')) {
+            $kueri->where('status', $status);
+        }
+
+        $daftarTagihan = $kueri->paginate(8)->withQueryString();
+
+        $baris = collect($daftarTagihan->items())->map(fn (Tagihan $t) => [
+            'id' => $t->id,
+            'nisn' => $t->siswa?->nisn ?? '-',
+            'student_name' => $t->siswa?->nama ?? '-',
+            'class_name' => $t->siswa?->kelas?->nama ?? '-',
+            'category_name' => $t->kategori?->nama ?? '-',
+            'period_label' => $t->label_periode,
+            'amount' => (float) $t->nominal,
+            'status' => $t->status,
+            'status_label' => $t->label_status,
+            'payment_date' => $t->pembayaranTerakhir?->tanggal_bayar?->format('d M Y') ?? '-',
+            'due_date' => $t->jatuh_tempo?->format('d M Y') ?? '-',
+        ])->values();
+
+        $paginasi = [
+            'total' => $daftarTagihan->total(),
+            'from' => $daftarTagihan->firstItem() ?? 0,
+            'to' => $daftarTagihan->lastItem() ?? 0,
+            'current_page' => $daftarTagihan->currentPage(),
+            'last_page' => $daftarTagihan->lastPage(),
+            'prev_url' => $daftarTagihan->previousPageUrl(),
+            'next_url' => $daftarTagihan->nextPageUrl(),
+        ];
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'rows' => $baris,
+                'pagination' => $paginasi,
+            ]);
+        }
+
+        return $this->tampilkanAdmin('admin.beranda', 'Beranda', [
+            'kpi' => [
+                'total_siswa' => $totalSiswa,
+                'lunas' => $jumlahSiswaLunas,
+                'lunas_pct' => $persenLunas,
+                'belum_lunas' => $jumlahSiswaBelum,
+                'belum_pct' => $persenBelum,
+                'total_penerimaan' => $totalPemasukan,
+            ],
+            'rows' => $baris,
+            'pagination' => $paginasi,
+            'filters' => [
+                'q' => $request->query('q', ''),
+                'kelas' => $request->query('kelas', ''),
+                'jenis' => $request->query('jenis', ''),
+                'status' => $request->query('status', ''),
+            ],
+            'classes' => Kelas::orderBy('nama')->get(['id', 'nama'])->map(fn ($k) => ['id' => $k->id, 'name' => $k->nama]),
+            'categories' => KategoriTagihan::orderBy('nama')->get(['id', 'nama'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->nama]),
+        ]);
+    }
+
+    public function siswa(Request $request): View
+    {
+        $kueri = Siswa::with(['kelas', 'penggunaWali', 'daftarTagihan'])->orderBy('nama');
+
+        if ($cari = trim((string) $request->query('q', ''))) {
+            $kueri->where(function ($q) use ($cari) {
+                $q->where('nama', 'like', "%{$cari}%")
+                    ->orWhere('nisn', 'like', "%{$cari}%");
+            });
+        }
+        if ($kelasId = $request->query('kelas')) {
+            $kueri->where('kelas_id', $kelasId);
+        }
+
+        $semuaSiswa = $kueri->get()->map(function (Siswa $siswa) {
+            $totalTagihan = (float) $siswa->daftarTagihan->sum('nominal');
+            $terbayar = (float) $siswa->daftarTagihan->where('status', 'paid')->sum('nominal');
+            $sisa = max(0, $totalTagihan - $terbayar);
+
+            $status = 'Belum Bayar';
+            $kunciStatus = 'unpaid';
+            if ($totalTagihan > 0 && $sisa <= 0) {
+                $status = 'Lunas';
+                $kunciStatus = 'paid';
+            } elseif ($terbayar > 0 && $sisa > 0) {
+                $status = 'Sebagian';
+                $kunciStatus = 'partial';
+            }
+
+            return [
+                'id' => $siswa->id,
+                'nisn' => $siswa->nisn,
+                'name' => $siswa->nama,
+                'class_id' => $siswa->kelas_id,
+                'class_name' => $siswa->kelas?->nama ?? '-',
+                'parent_user_id' => $siswa->pengguna_wali_id,
+                'parent_name' => $siswa->penggunaWali?->nama ?? '-',
+                'is_yatim' => (bool) $siswa->status_yatim,
+                'notes' => $siswa->catatan,
+                'status' => $status,
+                'status_key' => $kunciStatus,
+                'total_tagihan' => $totalTagihan,
+                'terbayar' => $terbayar,
+                'sisa' => $sisa,
+            ];
+        });
+
+        if ($filterStatus = $request->query('status')) {
+            $semuaSiswa = $semuaSiswa->where('status_key', $filterStatus)->values();
+        }
+
+        return $this->tampilkanAdmin('admin.siswa', 'Data Siswa', [
+            'students' => $semuaSiswa->values(),
+            'classes' => Kelas::orderBy('nama')->get(['id', 'nama'])->map(fn ($k) => ['id' => $k->id, 'name' => $k->nama]),
+            'parents' => Pengguna::where('peran', 'parent')->orderBy('nama')->get(['id', 'nama', 'nama_pengguna'])
+                ->map(fn ($p) => ['id' => $p->id, 'name' => $p->nama, 'username' => $p->nama_pengguna]),
+            'filters' => [
+                'q' => $request->query('q', ''),
+                'kelas' => $request->query('kelas', ''),
+                'status' => $request->query('status', ''),
+            ],
+        ]);
+    }
+
+    public function simpanSiswa(Request $request): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'nisn' => ['required', 'string', 'max:30', 'unique:siswa,nisn'],
+            'name' => ['required', 'string', 'max:120'],
+            'class_id' => ['required', 'exists:kelas,id'],
+            'parent_user_id' => ['nullable', 'exists:pengguna,id'],
+            'is_yatim' => ['nullable', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        Siswa::create([
+            'nisn' => $tervalidasi['nisn'],
+            'nama' => $tervalidasi['name'],
+            'kelas_id' => $tervalidasi['class_id'],
+            'pengguna_wali_id' => $tervalidasi['parent_user_id'] ?: null,
+            'status_yatim' => (bool) ($tervalidasi['is_yatim'] ?? false),
+            'catatan' => $tervalidasi['notes'] ?? null,
+        ]);
+
+        return back()->with('success', 'Data siswa berhasil ditambahkan.');
+    }
+
+    public function perbaruiSiswa(Request $request, Siswa $siswa): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'nisn' => ['required', 'string', 'max:30', 'unique:siswa,nisn,' . $siswa->id],
+            'name' => ['required', 'string', 'max:120'],
+            'class_id' => ['required', 'exists:kelas,id'],
+            'parent_user_id' => ['nullable', 'exists:pengguna,id'],
+            'is_yatim' => ['nullable', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $siswa->update([
+            'nisn' => $tervalidasi['nisn'],
+            'nama' => $tervalidasi['name'],
+            'kelas_id' => $tervalidasi['class_id'],
+            'pengguna_wali_id' => $tervalidasi['parent_user_id'] ?: null,
+            'status_yatim' => (bool) ($tervalidasi['is_yatim'] ?? false),
+            'catatan' => $tervalidasi['notes'] ?? null,
+        ]);
+
+        return back()->with('success', 'Data siswa berhasil diperbarui.');
+    }
+
+    public function kelas(): View
+    {
+        $daftarKelas = Kelas::with(['daftarSiswa.daftarTagihan'])->orderBy('nama')->get()->map(function (Kelas $kelas) {
+            $total = $kelas->daftarSiswa->count();
+            $lunas = 0;
+            $sebagian = 0;
+            $belum = 0;
+
+            foreach ($kelas->daftarSiswa as $siswa) {
+                $totalNominal = (float) $siswa->daftarTagihan->sum('nominal');
+                $sudahBayar = (float) $siswa->daftarTagihan->where('status', 'paid')->sum('nominal');
+                if ($totalNominal > 0 && $sudahBayar >= $totalNominal) {
+                    $lunas++;
+                } elseif ($sudahBayar > 0) {
+                    $sebagian++;
+                } else {
+                    $belum++;
+                }
+            }
+
+            return [
+                'id' => $kelas->id,
+                'name' => $kelas->nama,
+                'total_siswa' => $total,
+                'lunas' => $lunas,
+                'sebagian' => $sebagian,
+                'belum' => $belum,
+                'percentage' => $total > 0 ? (int) round(($lunas / $total) * 100) : 0,
+            ];
+        });
+
+        return $this->tampilkanAdmin('admin.kelas', 'Data Kelas', [
+            'kpi' => [
+                'total_kelas' => $daftarKelas->count(),
+                'total_siswa' => $daftarKelas->sum('total_siswa'),
+                'lunas' => $daftarKelas->sum('lunas'),
+                'belum_sebagian' => $daftarKelas->sum('sebagian') + $daftarKelas->sum('belum'),
+            ],
+            'classes' => $daftarKelas->values(),
+        ]);
+    }
+
+    public function simpanKelas(Request $request): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'name' => ['required', 'string', 'max:30', 'unique:kelas,nama'],
+        ]);
+
+        Kelas::create(['nama' => $tervalidasi['name']]);
+
+        return back()->with('success', 'Kelas baru berhasil ditambahkan.');
+    }
+
+    public function pembayaran(): View
+    {
+        $totalTransaksi = Pembayaran::count();
+        $menungguVerifikasi = Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])
+            ->where('status', 'pending')
+            ->latest('tanggal_bayar')
+            ->get()
+            ->map(fn (Pembayaran $p) => [
+                'id' => $p->id,
+                'payment_date' => $p->tanggal_bayar?->format('d M Y') ?? '-',
+                'student_name' => $p->siswa?->nama ?? '-',
+                'class_name' => $p->siswa?->kelas?->nama ?? '-',
+                'category_name' => $p->tagihan?->kategori?->nama ?? '-',
+                'period_label' => $p->tagihan?->label_periode ?? '-',
+                'amount_paid' => (float) $p->jumlah_bayar,
+                'proof_url' => $p->bukti_transfer ? asset('storage/' . $p->bukti_transfer) : null,
+            ])->values();
+
+        $semuaPembayaran = Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])
+            ->latest('tanggal_bayar')
+            ->limit(25)
+            ->get()
+            ->map(fn (Pembayaran $p) => [
+                'id' => $p->id,
+                'payment_date' => $p->tanggal_bayar?->format('d M Y') ?? '-',
+                'student_name' => $p->siswa?->nama ?? '-',
+                'class_name' => $p->siswa?->kelas?->nama ?? '-',
+                'category_name' => $p->tagihan?->kategori?->nama ?? '-',
+                'period_label' => $p->tagihan?->label_periode ?? '-',
+                'amount_paid' => (float) $p->jumlah_bayar,
+                'method_label' => $p->label_metode,
+                'status' => $p->status,
+                'status_label' => $p->status === 'approved' ? 'Terverifikasi' : $p->label_status,
+            ])->values();
+
+        $totalTerverifikasi = (float) Pembayaran::where('status', 'approved')->sum('jumlah_bayar');
+
+        $daftarSiswa = Siswa::with('kelas')->orderBy('nama')->get(['id', 'nama', 'nisn', 'kelas_id'])
+            ->map(fn ($s) => [
+                'id' => $s->id,
+                'name' => $s->nama,
+                'nisn' => $s->nisn,
+                'class_name' => $s->kelas?->nama ?? '-',
+            ]);
+
+        $tagihanBelumLunas = Tagihan::with('kategori')
+            ->whereIn('status', ['unpaid', 'rejected'])
+            ->orderBy('tahun')
+            ->orderBy('bulan')
+            ->get()
+            ->map(fn (Tagihan $t) => [
+                'id' => $t->id,
+                'student_id' => $t->siswa_id,
+                'category_id' => $t->kategori_id,
+                'category_name' => $t->kategori?->nama ?? '-',
+                'period_label' => $t->label_periode,
+                'amount' => (float) $t->nominal,
+            ]);
+
+        return $this->tampilkanAdmin('admin.pembayaran', 'Pembayaran', [
+            'kpi' => [
+                'total_transaksi' => $totalTransaksi,
+                'menunggu_verifikasi' => $menungguVerifikasi->count(),
+                'total_terverifikasi' => $totalTerverifikasi,
+            ],
+            'pendingPayments' => $menungguVerifikasi,
+            'allPayments' => $semuaPembayaran,
+            'students' => $daftarSiswa,
+            'categories' => KategoriTagihan::orderBy('nama')->get(['id', 'nama'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->nama]),
+            'unpaidBills' => $tagihanBelumLunas,
+        ]);
+    }
+
+    public function simpanPembayaranTunai(Request $request, LayananTagihan $layananTagihan): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'bill_id' => ['required', 'exists:tagihan,id'],
+            'amount_paid' => ['nullable', 'numeric', 'min:0'],
+            'payment_date' => ['nullable', 'date'],
+        ], [
+            'bill_id.required' => 'Pilih tagihan siswa terlebih dahulu.',
+        ]);
+
+        $tagihan = Tagihan::findOrFail($tervalidasi['bill_id']);
+        $jumlahBayar = (float) ($tervalidasi['amount_paid'] ?? $tagihan->nominal);
+        $tanggalBayar = $tervalidasi['payment_date'] ?? now()->toDateString();
+
+        try {
+            $layananTagihan->catatPembayaranTunai($tagihan, Auth::user(), $jumlahBayar, $tanggalBayar);
+            return back()->with('success', 'Pembayaran tunai berhasil dicatat dan diverifikasi.');
+        } catch (\Exception $e) {
+            return back()->withErrors(['bill_id' => $e->getMessage()]);
+        }
+    }
+
+    public function verifikasiPembayaran(Request $request, Pembayaran $pembayaran, LayananTagihan $layananTagihan): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+            'rejection_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $disetujui = $tervalidasi['decision'] === 'approved';
+            $layananTagihan->verifikasiPembayaranTransfer(
+                $pembayaran,
+                Auth::user(),
+                $disetujui,
+                $tervalidasi['rejection_reason'] ?? null
+            );
+
+            return back()->with('success', $disetujui ? 'Pembayaran berhasil diverifikasi.' : 'Bukti transfer ditolak.');
+        } catch (\Exception $e) {
+            return back()->withErrors(['payment' => $e->getMessage()]);
+        }
+    }
+
+    public function riwayat(Request $request): View|JsonResponse
+    {
+        $kueri = Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])
+            ->latest('tanggal_bayar');
+
+        if ($cari = trim((string) $request->query('q', ''))) {
+            $kueri->whereHas('siswa', function ($q) use ($cari) {
+                $q->where('nama', 'like', "%{$cari}%")
+                    ->orWhere('nisn', 'like', "%{$cari}%");
+            });
+        }
+        if ($kelasId = $request->query('kelas')) {
+            $kueri->whereHas('siswa', fn ($q) => $q->where('kelas_id', $kelasId));
+        }
+        if ($status = $request->query('status')) {
+            $kueri->where('status', $status);
+        }
+
+        $totalTerfilter = (clone $kueri)->count();
+        $totalTerverifikasi = (float) (clone $kueri)->where('status', 'approved')->sum('jumlah_bayar');
+        $totalMenunggu = (clone $kueri)->where('status', 'pending')->count();
+
+        $daftarPembayaran = $kueri->paginate(10)->withQueryString();
+
+        $baris = collect($daftarPembayaran->items())->map(fn (Pembayaran $p) => [
+            'id' => $p->id,
+            'payment_date' => $p->tanggal_bayar?->format('d M Y') ?? '-',
+            'student_name' => $p->siswa?->nama ?? '-',
+            'class_name' => $p->siswa?->kelas?->nama ?? '-',
+            'category_name' => $p->tagihan?->kategori?->nama ?? '-',
+            'period_label' => $p->tagihan?->label_periode ?? '-',
+            'amount_paid' => (float) $p->jumlah_bayar,
+            'method_label' => $p->label_metode,
+            'status' => $p->status,
+            'status_label' => $p->status === 'approved' ? 'Terverifikasi' : $p->label_status,
+        ])->values();
+
+        $kpi = [
+            'total_transaksi' => $totalTerfilter,
+            'total_terverifikasi' => $totalTerverifikasi,
+            'menunggu_verifikasi' => $totalMenunggu,
+        ];
+        $paginasi = [
+            'total' => $daftarPembayaran->total(),
+            'from' => $daftarPembayaran->firstItem() ?? 0,
+            'to' => $daftarPembayaran->lastItem() ?? 0,
+            'current_page' => $daftarPembayaran->currentPage(),
+            'last_page' => $daftarPembayaran->lastPage(),
+            'prev_url' => $daftarPembayaran->previousPageUrl(),
+            'next_url' => $daftarPembayaran->nextPageUrl(),
+        ];
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'kpi' => $kpi,
+                'rows' => $baris,
+                'pagination' => $paginasi,
+            ]);
+        }
+
+        return $this->tampilkanAdmin('admin.riwayat', 'Riwayat Transaksi', [
+            'kpi' => $kpi,
+            'rows' => $baris,
+            'pagination' => $paginasi,
+            'filters' => [
+                'q' => $request->query('q', ''),
+                'kelas' => $request->query('kelas', ''),
+                'status' => $request->query('status', ''),
+            ],
+            'classes' => Kelas::orderBy('nama')->get(['id', 'nama'])->map(fn ($k) => ['id' => $k->id, 'name' => $k->nama]),
+        ]);
+    }
+
+    public function laporanKeuangan(Request $request): View
+    {
+        $tahun = (int) $request->query('tahun', now()->year);
+        $daftarTahun = [2024, 2025, 2026, 2027];
+
+        $bulananMentah = Pembayaran::where('status', 'approved')
+            ->whereYear('tanggal_bayar', $tahun)
+            ->get(['tanggal_bayar', 'jumlah_bayar'])
+            ->groupBy(fn (Pembayaran $p) => (int) $p->tanggal_bayar?->month)
+            ->map(fn ($items) => (float) $items->sum('jumlah_bayar'));
+
+        $bulanSingkat = [1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Ags', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des'];
+        $dataGrafik = [];
+        foreach ($bulanSingkat as $angka => $label) {
+            $dataGrafik[] = [
+                'month' => $label,
+                'total' => (float) ($bulananMentah[$angka] ?? 0),
+            ];
+        }
+
+        $totalPemasukan = collect($dataGrafik)->sum('total');
+        $bulanAktif = collect($dataGrafik)->where('total', '>', 0);
+        $rataRata = $bulanAktif->count() > 0 ? round($totalPemasukan / $bulanAktif->count()) : 0;
+        $bulanTerbaik = collect($dataGrafik)->sortByDesc('total')->first();
+
+        return $this->tampilkanAdmin('admin.laporan-keuangan', 'Laporan Keuangan', [
+            'year' => $tahun,
+            'years' => $daftarTahun,
+            'kpi' => [
+                'total_pemasukan' => $totalPemasukan,
+                'rata_rata' => $rataRata,
+                'bulan_terbaik' => $bulanTerbaik && $bulanTerbaik['total'] > 0
+                    ? $bulanTerbaik['month'] . ' (Rp ' . number_format($bulanTerbaik['total'], 0, ',', '.') . ')'
+                    : '-',
+            ],
+            'chartData' => $dataGrafik,
+            'statusBreakdown' => [
+                'lunas' => Tagihan::where('tahun', $tahun)->where('status', 'paid')->count(),
+                'menunggu' => Tagihan::where('tahun', $tahun)->where('status', 'pending')->count(),
+                'belum' => Tagihan::where('tahun', $tahun)->whereIn('status', ['unpaid', 'rejected'])->count(),
+            ],
+        ]);
+    }
+
+    public function laporanRekap(): View
+    {
+        $daftarKelas = Kelas::with(['daftarSiswa.daftarTagihan'])->orderBy('nama')->get()->map(function (Kelas $kelas) {
+            $total = $kelas->daftarSiswa->count();
+            $lunas = 0;
+            $sebagian = 0;
+            $belum = 0;
+
+            foreach ($kelas->daftarSiswa as $siswa) {
+                $totalNominal = (float) $siswa->daftarTagihan->sum('nominal');
+                $sudahBayar = (float) $siswa->daftarTagihan->where('status', 'paid')->sum('nominal');
+                if ($totalNominal > 0 && $sudahBayar >= $totalNominal) {
+                    $lunas++;
+                } elseif ($sudahBayar > 0) {
+                    $sebagian++;
+                } else {
+                    $belum++;
+                }
+            }
+
+            return [
+                'id' => $kelas->id,
+                'name' => $kelas->nama,
+                'total_siswa' => $total,
+                'lunas' => $lunas,
+                'sebagian' => $sebagian,
+                'belum' => $belum,
+                'percentage' => $total > 0 ? (int) round(($lunas / $total) * 100) : 0,
+            ];
+        });
+
+        return $this->tampilkanAdmin('admin.laporan-rekap', 'Rekap Pembayaran', [
+            'classes' => $daftarKelas->values(),
+        ]);
+    }
+
+    public function pengaturan(): View
+    {
+        return $this->tampilkanAdmin('admin.pengaturan', 'Pengaturan', [
+            'categories' => KategoriTagihan::orderBy('nama')->get(['id', 'nama', 'tipe'])
+                ->map(fn ($c) => ['id' => $c->id, 'name' => $c->nama, 'type' => $c->tipe]),
+        ]);
+    }
+
+    public function perbaruiPengaturan(Request $request): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'school_name' => ['required', 'string', 'max:120'],
+            'academic_year' => ['required', 'string', 'max:30'],
+            'bank_name' => ['required', 'string', 'max:80'],
+            'bank_account_no' => ['required', 'string', 'max:50'],
+            'bank_account_name' => ['required', 'string', 'max:120'],
+            'default_spp' => ['required', 'numeric', 'min:0'],
+            'default_lks' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $data = [
+            'nama_sekolah' => $tervalidasi['school_name'],
+            'tahun_ajaran' => $tervalidasi['academic_year'],
+            'nama_bank' => $tervalidasi['bank_name'],
+            'no_rekening' => $tervalidasi['bank_account_no'],
+            'atas_nama_rekening' => $tervalidasi['bank_account_name'],
+            'nominal_spp_default' => $tervalidasi['default_spp'],
+            'nominal_lks_default' => $tervalidasi['default_lks'],
+        ];
+
+        $pengaturan = PengaturanSekolah::saatIni();
+        if ($pengaturan) {
+            $pengaturan->update($data);
+        } else {
+            PengaturanSekolah::create($data);
+        }
+
+        return back()->with('success', 'Pengaturan sekolah berhasil disimpan.');
+    }
+
+    public function terbitkanTagihan(Request $request, LayananTagihan $layananTagihan): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'category_id' => ['required', 'exists:kategori_tagihan,id'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'year' => ['required', 'integer', 'min:2024', 'max:2035'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'due_date' => ['required', 'date'],
+        ]);
+
+        $kategori = KategoriTagihan::findOrFail($tervalidasi['category_id']);
+        $daftarIdSiswa = Siswa::pluck('id')->all();
+        $hasil = $layananTagihan->terbitkanTagihan(
+            $kategori->id,
+            isset($tervalidasi['month']) && $tervalidasi['month'] !== '' ? (int) $tervalidasi['month'] : null,
+            (int) $tervalidasi['year'],
+            (float) $tervalidasi['amount'],
+            $tervalidasi['due_date'],
+            $daftarIdSiswa,
+            (int) Auth::id()
+        );
+
+        return back()->with('success', "Berhasil menerbitkan {$hasil['dibuat']} tagihan {$kategori->nama}.");
+    }
+
+    public function eksporCsv(Request $request): StreamedResponse
+    {
+        $tipe = $request->query('type', 'bills');
+        $namaFile = "smartfalah-{$tipe}-" . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($tipe) {
+            $keluaran = fopen('php://output', 'w');
+            fwrite($keluaran, "\xEF\xBB\xBF");
+
+            if ($tipe === 'students') {
+                fputcsv($keluaran, ['NISN', 'Nama Siswa', 'Kelas', 'Status Yatim', 'Total Tagihan', 'Terbayar', 'Sisa']);
+                Siswa::with(['kelas', 'daftarTagihan'])->orderBy('nama')->get()->each(function (Siswa $s) use ($keluaran) {
+                    $total = (float) $s->daftarTagihan->sum('nominal');
+                    $terbayar = (float) $s->daftarTagihan->where('status', 'paid')->sum('nominal');
+                    fputcsv($keluaran, [$s->nisn, $s->nama, $s->kelas?->nama ?? '-', $s->status_yatim ? 'Ya' : 'Tidak', $total, $terbayar, max(0, $total - $terbayar)]);
+                });
+            } elseif ($tipe === 'payments') {
+                fputcsv($keluaran, ['Tanggal', 'Nama Siswa', 'Kelas', 'Jenis', 'Periode', 'Metode', 'Nominal', 'Status']);
+                Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])->latest('tanggal_bayar')->get()->each(function (Pembayaran $p) use ($keluaran) {
+                    fputcsv($keluaran, [
+                        $p->tanggal_bayar?->format('Y-m-d'),
+                        $p->siswa?->nama ?? '-',
+                        $p->siswa?->kelas?->nama ?? '-',
+                        $p->tagihan?->kategori?->nama ?? '-',
+                        $p->tagihan?->label_periode ?? '-',
+                        $p->label_metode,
+                        $p->jumlah_bayar,
+                        $p->label_status,
+                    ]);
+                });
+            } elseif ($tipe === 'rekap') {
+                fputcsv($keluaran, ['Kelas', 'Total Siswa', 'Lunas', 'Sebagian', 'Belum Bayar', 'Progress (%)']);
+                Kelas::with(['daftarSiswa.daftarTagihan'])->orderBy('nama')->get()->each(function (Kelas $k) use ($keluaran) {
+                    $total = $k->daftarSiswa->count();
+                    $lunas = 0;
+                    $sebagian = 0;
+                    $belum = 0;
+                    foreach ($k->daftarSiswa as $s) {
+                        $t = (float) $s->daftarTagihan->sum('nominal');
+                        $p = (float) $s->daftarTagihan->where('status', 'paid')->sum('nominal');
+                        if ($t > 0 && $p >= $t) {
+                            $lunas++;
+                        } elseif ($p > 0) {
+                            $sebagian++;
+                        } else {
+                            $belum++;
+                        }
+                    }
+                    $persen = $total > 0 ? round(($lunas / $total) * 100) : 0;
+                    fputcsv($keluaran, ['Kelas ' . $k->nama, $total, $lunas, $sebagian, $belum, $persen . '%']);
+                });
+            } else {
+                fputcsv($keluaran, ['NISN', 'Nama Siswa', 'Kelas', 'Jenis Tagihan', 'Periode', 'Nominal', 'Jatuh Tempo', 'Status']);
+                Tagihan::with(['siswa.kelas', 'kategori'])->orderByDesc('tahun')->orderByDesc('bulan')->get()->each(function (Tagihan $t) use ($keluaran) {
+                    fputcsv($keluaran, [
+                        $t->siswa?->nisn ?? '-',
+                        $t->siswa?->nama ?? '-',
+                        $t->siswa?->kelas?->nama ?? '-',
+                        $t->kategori?->nama ?? '-',
+                        $t->label_periode,
+                        $t->nominal,
+                        $t->jatuh_tempo?->format('Y-m-d') ?? '-',
+                        $t->label_status,
+                    ]);
+                });
+            }
+
+            fclose($keluaran);
+        }, $namaFile, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+}

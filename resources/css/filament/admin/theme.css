@@ -1,0 +1,399 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+@config 'tailwind.config.js';
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    background: #f2f6f1;
+}
+
+/* Admin shell: custom SmartFalah, not default Filament look. */
+.fi-body {
+    background: #f2f6f1 !important;
+}
+
+.fi-main-ctn {
+    max-width: 1440px;
+    margin-inline: auto;
+}
+
+.fi-page {
+    animation: sf-page-in .35s ease-out both;
+}
+
+.fi-sidebar,
+.fi-topbar,
+.fi-main,
+.fi-panel,
+.fi-section {
+    transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+@keyframes sf-page-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   Sidebar — mengikuti referensi dashboard SmartFalah
+   ========================================================= */
+.fi-sidebar {
+    background: linear-gradient(180deg, #0b4d2b 0%, #0e5a36 55%, #093d22 100%) !important;
+}
+
+.fi-sidebar .fi-sidebar-header {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    padding-inline: 20px;
+}
+
+.fi-sidebar .fi-logo {
+    color: #fff !important;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.fi-sidebar .fi-logo::after {
+    content: 'MI Nurul Falah';
+    display: block;
+    margin-top: 2px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.fi-sidebar .fi-sidebar-nav {
+    padding: 18px 12px;
+}
+
+.fi-sidebar .fi-sidebar-group-label {
+    color: rgba(255, 255, 255, 0.55) !important;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+}
+
+.fi-sidebar .fi-sidebar-item-button {
+    border-radius: 11px;
+    color: rgba(255, 255, 255, 0.82) !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    gap: 11px;
+    padding: 10px 13px;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+.fi-sidebar .fi-sidebar-item-button:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #fff !important;
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-button,
+.fi-sidebar .fi-sidebar-item-button.fi-active {
+    background: #fff !important;
+    color: #0e5a36 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.fi-sidebar .fi-sidebar-item-icon,
+.fi-sidebar .fi-sidebar-item-grouped-border {
+    color: inherit !important;
+}
+
+.fi-sidebar .fi-sidebar-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* =========================================================
+   Topbar & area konten
+   ========================================================= */
+.fi-topbar {
+    background: #fff !important;
+    border-bottom: 1px solid #e2e8e0;
+}
+
+.fi-topbar .fi-topbar-item-button {
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+.fi-main {
+    background: #f2f6f1 !important;
+}
+
+.fi-header-heading {
+    color: #1b2a22;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+/* =========================================================
+   Dashboard Ringkasan (1:1 referensi)
+   ========================================================= */
+.sf-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    color: #1b2a22;
+}
+
+.sf-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.sf-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid #e2e8e0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(14, 90, 54, 0.07);
+}
+
+.sf-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sf-kpi-label {
+    color: #617168;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.sf-kpi-icon {
+    display: flex;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+}
+
+.sf-kpi-icon.hijau { background: #e5f3e2; color: #0e5a36; }
+.sf-kpi-icon.biru { background: #e0f2fe; color: #0284c7; }
+.sf-kpi-icon.amber { background: #fef3c7; color: #d97706; }
+.sf-kpi-icon.merah { background: #fee2e2; color: #dc2626; }
+
+.sf-kpi-value {
+    color: #1b2a22;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.sf-kpi-foot {
+    color: #617168;
+    font-size: 12px;
+}
+
+.sf-grid-2 {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 20px;
+}
+
+.sf-panel {
+    padding: 22px;
+    border: 1px solid #e2e8e0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(14, 90, 54, 0.07);
+}
+
+.sf-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.sf-panel-title {
+    color: #1b2a22;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.sf-panel-sub {
+    margin-top: 2px;
+    color: #617168;
+    font-size: 12.5px;
+}
+
+.sf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.sf-btn-sm { padding: 6px 11px; border-radius: 8px; font-size: 12px; }
+.sf-btn-primary { background: #0e5a36; color: #fff; }
+.sf-btn-primary:hover { background: #0b4d2b; color: #fff; }
+.sf-btn-secondary { background: #f1f8ef; border-color: #cbe2ca; color: #0e5a36; }
+.sf-btn-secondary:hover { background: #e5f3e2; color: #0e5a36; }
+.sf-btn-outline { background: #fff; border-color: #e2e8e0; color: #1b2a22; }
+.sf-btn-outline:hover { background: #f5f8f4; color: #1b2a22; }
+
+.sf-chart-bars {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px;
+    align-items: end;
+    height: 195px;
+    padding-top: 20px;
+}
+
+.sf-chart-col {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.sf-chart-track {
+    display: flex;
+    width: 100%;
+    max-width: 28px;
+    height: 145px;
+    align-items: flex-end;
+    overflow: hidden;
+    border-radius: 8px 8px 4px 4px;
+    background: #eff5ee;
+}
+
+.sf-chart-fill {
+    width: 100%;
+    border-radius: 8px 8px 0 0;
+    background: linear-gradient(180deg, #2fb344 0%, #0e5a36 100%);
+    transition: height 0.4s ease;
+}
+
+.sf-chart-label {
+    color: #617168;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sf-progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.sf-progress-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sf-progress-head span:last-child { color: #0e5a36; }
+
+.sf-progress-track {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #edf3ec;
+}
+
+.sf-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1e8e45, #49b83d);
+}
+
+.sf-table-wrap { width: 100%; overflow-x: auto; }
+
+.sf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.sf-table th {
+    padding: 11px 12px;
+    border-bottom: 1px solid #e2e8e0;
+    background: #f5f9f4;
+    color: #617168;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.sf-table td {
+    padding: 12px;
+    border-bottom: 1px solid #eef3ed;
+    vertical-align: middle;
+}
+
+.sf-table tbody tr:hover td { background: #fafcf9; }
+
+.sf-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.sf-badge-paid { background: #dcfce7; color: #166534; }
+.sf-badge-unpaid { background: #fee2e2; color: #991b1b; }
+.sf-badge-pending { background: #fef3c7; color: #92400e; }
+.sf-badge-info { background: #e0f2fe; color: #075985; }
+
+.sf-empty {
+    padding: 36px 12px;
+    color: #8a9990;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+}
+
+@media (max-width: 1280px) {
+    .sf-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1024px) {
+    .sf-grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+    .sf-kpi-grid { grid-template-columns: 1fr; }
+    .sf-panel { padding: 18px; }
+    .sf-kpi-value { font-size: 21px; }
+    .sf-chart-bars { height: 165px; gap: 5px; }
+    .sf-chart-track { height: 120px; }
+    .sf-chart-label { font-size: 9px; }
+}
