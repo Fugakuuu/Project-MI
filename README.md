@@ -38,9 +38,25 @@ Aplikasi web untuk pencatatan tagihan SPP dan LKS serta verifikasi pembayaran si
    npm install
    ```
 
-3. Salin file konfigurasi lingkungan dan sesuaikan koneksi PostgreSQL di `.env`:
+3. Buat file `.env` di root proyek dan sesuaikan koneksi PostgreSQL:
+   ```env
+   APP_NAME=SmartFalah
+   APP_ENV=local
+   APP_KEY=
+   APP_DEBUG=true
+   APP_URL=http://127.0.0.1:8000
+
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_DATABASE=smartfalah
+   DB_USERNAME=postgres
+   DB_PASSWORD=password_anda
+
+   FILESYSTEM_DISK=public
+   ```
+   Lalu generate application key:
    ```bash
-   cp .env.example .env
    php artisan key:generate
    ```
 
@@ -58,5 +74,7 @@ Aplikasi web untuk pencatatan tagihan SPP dan LKS serta verifikasi pembayaran si
 
 ## Akun Bawaan (Seeder)
 
-- **Admin TU** (`/admin`): username `admin_tu`, kata sandi `password`
-- **Wali Murid**: username `ahmadsahroni`, kata sandi `Ahmadsahroni1`
+- **Admin TU** (`/admin`): username `admin_tu`, kata sandi `minurulfalahadmin`
+- **Wali Murid**:
+  - username `ahmadsahroni`, kata sandi `minururfalah`
+  - username `sitiaminah`, kata sandi `minurulfalahadmin`
