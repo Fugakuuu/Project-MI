@@ -60,7 +60,7 @@ Aplikasi web untuk pencatatan tagihan SPP dan LKS serta verifikasi pembayaran si
    php artisan key:generate
    ```
 
-4. Jalankan migrasi dan seeder database:
+4. Pastikan database PostgreSQL sudah dibuat, lalu jalankan migrasi (`database/migrations/`), seeder (`database/seeders/DatabaseSeeder.php`), dan tautan penyimpanan untuk bukti transfer (`storage/app/public` ke `public/storage`):
    ```bash
    php artisan migrate --seed
    php artisan storage:link
