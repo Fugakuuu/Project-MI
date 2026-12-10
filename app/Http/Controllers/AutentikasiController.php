@@ -31,7 +31,7 @@ class AutentikasiController extends Controller
             'login' => ['required', 'string'],
             'password' => ['required', 'string'],
         ], [
-            'login.required' => 'Username, No. HP, atau NISN wajib diisi.',
+            'login.required' => 'Username, No. HP, atau NIS wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
@@ -98,5 +98,29 @@ class AutentikasiController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    public function perbaruiPassword(Request $request): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'password_lama' => ['nullable', 'string'],
+            'password_baru' => ['required', 'string', 'min:6', 'confirmed'],
+        ], [
+            'password_baru.required' => 'Kata sandi baru wajib diisi.',
+            'password_baru.min' => 'Kata sandi baru minimal 6 karakter.',
+            'password_baru.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        $pengguna = Auth::user();
+
+        if (!empty($tervalidasi['password_lama']) && !Hash::check($tervalidasi['password_lama'], $pengguna->kata_sandi)) {
+            return back()->withErrors(['password_lama' => 'Kata sandi lama tidak sesuai.']);
+        }
+
+        $pengguna->update([
+            'kata_sandi' => Hash::make($tervalidasi['password_baru']),
+        ]);
+
+        return back()->with('success', 'Kata sandi berhasil diperbarui.');
     }
 }

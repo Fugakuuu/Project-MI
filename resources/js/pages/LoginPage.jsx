@@ -172,7 +172,7 @@ export function LoginPage({
                                         <CardDescription className="mt-1.5">
                                             {tab === 'register'
                                                 ? 'Daftarkan akun wali murid untuk melanjutkan ke sistem pembayaran.'
-                                                : 'Masukkan username, email, nomor HP, atau NISN dan kata sandi untuk melanjutkan.'}
+                                                : 'Masukkan username, email, nomor HP, atau NIS dan kata sandi untuk melanjutkan.'}
                                         </CardDescription>
                                     </div>
 
@@ -197,7 +197,7 @@ export function LoginPage({
                                                 <Input
                                                     name="login"
                                                     type="text"
-                                                    placeholder="Username, email, No. HP, atau NISN"
+                                                    placeholder="Username, email, No. HP, atau NIS"
                                                     defaultValue={oldInput.login || ''}
                                                     autoComplete="username"
                                                     required

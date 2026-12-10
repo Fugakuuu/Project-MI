@@ -1,189 +1,485 @@
-import React from 'react';
-import { ReceiptText, Save } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+    PlusCircle,
+    Settings,
+    KeyRound,
+    Info,
+    CheckSquare,
+    Square,
+} from 'lucide-react';
 import { AdminLayout } from '@/components/AdminLayout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+
+const MONTHS = [
+    { value: '1', label: 'Januari' },
+    { value: '2', label: 'Februari' },
+    { value: '3', label: 'Maret' },
+    { value: '4', label: 'April' },
+    { value: '5', label: 'Mei' },
+    { value: '6', label: 'Juni' },
+    { value: '7', label: 'Juli' },
+    { value: '8', label: 'Agustus' },
+    { value: '9', label: 'September' },
+    { value: '10', label: 'Oktober' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'Desember' },
+];
 
 export function AdminPengaturanPage({
     user,
     setting = {},
     categories = [],
+    classes = [],
+    students = [],
     success,
     errors,
     csrfToken,
 }) {
+    const defaultCategory = categories[0] || { id: '', name: 'SPP', type: 'monthly' };
+    const [categoryId, setCategoryId] = useState(String(defaultCategory.id || ''));
+    const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+    const [year, setYear] = useState(String(new Date().getFullYear()));
+    const [targetType, setTargetType] = useState('class');
+    const [selectedClassId, setSelectedClassId] = useState(classes[0]?.id ? String(classes[0].id) : '');
+
+    const getDefaultAmountForCategory = (catId) => {
+        const cat = categories.find((c) => String(c.id) === String(catId));
+        if (!cat) return setting.default_spp ?? 55000;
+        if (cat.name.toLowerCase().includes('lks')) {
+            return setting.default_lks ?? 150000;
+        }
+        return setting.default_spp ?? 55000;
+    };
+
+    const [amount, setAmount] = useState(String(getDefaultAmountForCategory(defaultCategory.id)));
+
+    const classStudents = useMemo(() => {
+        if (targetType !== 'class' || !selectedClassId) return [];
+        return students.filter((s) => String(s.class_id) === String(selectedClassId));
+    }, [students, targetType, selectedClassId]);
+
+    const [selectedStudentIds, setSelectedStudentIds] = useState(() =>
+        students
+            .filter((s) => String(s.class_id) === String(classes[0]?.id || '') && !s.is_yatim)
+            .map((s) => s.id)
+    );
+
+    const handleCategoryChange = (newCatId) => {
+        setCategoryId(newCatId);
+        setAmount(String(getDefaultAmountForCategory(newCatId)));
+    };
+
+    const handleClassChange = (newClassId) => {
+        setSelectedClassId(newClassId);
+        const eligibleIds = students
+            .filter((s) => String(s.class_id) === String(newClassId) && !s.is_yatim)
+            .map((s) => s.id);
+        setSelectedStudentIds(eligibleIds);
+    };
+
+    const toggleStudent = (id) => {
+        setSelectedStudentIds((prev) =>
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+        );
+    };
+
+    const selectAllInClass = () => {
+        const eligibleIds = classStudents.filter((s) => !s.is_yatim).map((s) => s.id);
+        setSelectedStudentIds(eligibleIds);
+    };
+
+    const deselectAllInClass = () => {
+        setSelectedStudentIds([]);
+    };
+
     return (
         <AdminLayout
             currentPage="admin.pengaturan"
+            pageTitle="Penetapan Tagihan"
             user={user}
-            csrfToken={csrfToken}
+            setting={setting}
             success={success}
             errors={errors}
+            csrfToken={csrfToken}
         >
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* School Settings */}
-                <Card className="lg:col-span-7">
-                    <CardHeader>
-                        <CardTitle>Pengaturan Sekolah & Rekening</CardTitle>
-                        <CardDescription>
-                            Informasi ini ditampilkan pada portal pembayaran wali murid.
-                        </CardDescription>
+            <div className="space-y-6">
+                {/* Penetapan Tagihan SPP & LKS */}
+                <Card className="border-black/5 shadow-sm">
+                    <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <CardTitle className="flex items-center gap-2 text-base font-extrabold">
+                                <PlusCircle className="size-4 text-primary" />
+                                Tetapkan Tagihan Baru
+                            </CardTitle>
+                            <CardDescription>
+                                Terbitkan tagihan SPP atau LKS. Siswa berstatus yatim otomatis dibebaskan.
+                            </CardDescription>
+                        </div>
+                        <div className="text-xs font-semibold text-primary">
+                            Rekening Resmi: {setting.bank_name || 'Bank BRI'} {setting.bank_account_no || '-'} (a.n.{' '}
+                            {setting.bank_account_name || 'MI Nurul Falah'})
+                        </div>
                     </CardHeader>
-                    <CardContent>
-                        <form method="POST" action="/admin/pengaturan" className="flex flex-col gap-4">
+                    <CardContent className="space-y-5">
+                        <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-900">
+                            <Info className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                            <div>
+                                <strong>Ketentuan Otomatis:</strong> Sistem otomatis mengecualikan siswa berstatus{' '}
+                                <strong>Siswa Yatim (Bebas Bayar)</strong> dari penerbitan tagihan.
+                            </div>
+                        </div>
+
+                        <form method="POST" action="/admin/tagihan/generate" className="space-y-5">
                             <input type="hidden" name="_token" value={csrfToken} />
 
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">Nama Sekolah</label>
-                                    <Input
-                                        name="school_name"
-                                        defaultValue={setting.school_name}
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                <div className="space-y-1.5">
+                                    <label htmlFor="category_id">Jenis Tagihan</label>
+                                    <select
+                                        id="category_id"
+                                        name="category_id"
+                                        value={categoryId}
+                                        onChange={(e) => handleCategoryChange(e.target.value)}
+                                        className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
                                         required
-                                    />
+                                    >
+                                        {categories.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.name}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">Tahun Ajaran</label>
-                                    <Input
-                                        name="academic_year"
-                                        defaultValue={setting.academic_year}
-                                        required
-                                    />
-                                </div>
-                            </div>
 
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">Nama Bank</label>
-                                    <Input name="bank_name" defaultValue={setting.bank_name} required />
+                                <div className="space-y-1.5">
+                                    <label htmlFor="month">Bulan / Periode Tagihan</label>
+                                    <select
+                                        id="month"
+                                        name="month"
+                                        value={month}
+                                        onChange={(e) => setMonth(e.target.value)}
+                                        className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                                    >
+                                        <option value="">-- Sekali / Tanpa Bulan --</option>
+                                        {MONTHS.map((m) => (
+                                            <option key={m.value} value={m.value}>
+                                                {m.label}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">No. Rekening</label>
-                                    <Input
-                                        name="bank_account_no"
-                                        defaultValue={setting.bank_account_no}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">Atas Nama</label>
-                                    <Input
-                                        name="bank_account_name"
-                                        defaultValue={setting.bank_account_name}
-                                        required
-                                    />
-                                </div>
-                            </div>
 
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">
-                                        Nominal Default SPP (Rp)
-                                    </label>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="year">Tahun Tagihan</label>
                                     <Input
+                                        id="year"
+                                        name="year"
                                         type="number"
-                                        name="default_spp"
-                                        defaultValue={setting.default_spp}
+                                        value={year}
+                                        onChange={(e) => setYear(e.target.value)}
+                                        className="rounded-xl"
                                         required
                                     />
                                 </div>
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">
-                                        Nominal Default LKS (Rp)
-                                    </label>
+
+                                <div className="space-y-1.5">
+                                    <label htmlFor="target_type">Target Penerima Tagihan</label>
+                                    <select
+                                        id="target_type"
+                                        name="target_type"
+                                        value={targetType}
+                                        onChange={(e) => setTargetType(e.target.value)}
+                                        className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                                    >
+                                        <option value="class">Per Kelas Tertentu</option>
+                                        <option value="all">Semua Siswa</option>
+                                    </select>
+                                </div>
+
+                                {targetType === 'class' && (
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="class_id">Pilih Kelas</label>
+                                        <select
+                                            id="class_id"
+                                            name="class_id"
+                                            value={selectedClassId}
+                                            onChange={(e) => handleClassChange(e.target.value)}
+                                            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                                        >
+                                            {classes.map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    Kelas {c.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
+
+                                <div className="space-y-1.5">
+                                    <label htmlFor="amount">Nominal (Rp)</label>
                                     <Input
+                                        id="amount"
+                                        name="amount"
                                         type="number"
-                                        name="default_lks"
-                                        defaultValue={setting.default_lks}
+                                        min="0"
+                                        value={amount}
+                                        onChange={(e) => setAmount(e.target.value)}
+                                        className="rounded-xl"
                                         required
                                     />
                                 </div>
                             </div>
 
-                            <Button type="submit" className="w-fit">
-                                <Save className="size-4" />
-                                <span>Simpan Pengaturan</span>
+                            {/* Checklist Siswa per Kelas */}
+                            {targetType === 'class' && (
+                                <div className="space-y-3 rounded-2xl border border-black/10 bg-muted/20 p-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <h4 className="text-sm font-bold text-foreground">
+                                                Pilih Siswa Penerima Tagihan
+                                            </h4>
+                                            <p className="text-xs text-muted-foreground">
+                                                {selectedStudentIds.length} dari{' '}
+                                                {classStudents.filter((s) => !s.is_yatim).length} siswa dipilih
+                                            </p>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 rounded-lg text-xs"
+                                                onClick={selectAllInClass}
+                                            >
+                                                <CheckSquare className="mr-1 size-3.5" />
+                                                Pilih Semua
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 rounded-lg text-xs"
+                                                onClick={deselectAllInClass}
+                                            >
+                                                <Square className="mr-1 size-3.5" />
+                                                Batal Semua
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                                        {classStudents.length === 0 ? (
+                                            <p className="col-span-full py-4 text-center text-xs text-muted-foreground">
+                                                Belum ada siswa di kelas ini.
+                                            </p>
+                                        ) : (
+                                            classStudents.map((s) => {
+                                                const checked = selectedStudentIds.includes(s.id);
+                                                return (
+                                                    <label
+                                                        key={s.id}
+                                                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-2.5 text-xs transition-colors ${
+                                                            s.is_yatim
+                                                                ? 'cursor-not-allowed border-sky-200 bg-sky-50/50 opacity-70'
+                                                                : checked
+                                                                ? 'border-primary bg-[#E8F5E9]'
+                                                                : 'border-black/5 bg-white hover:bg-muted/40'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center gap-2 min-w-0">
+                                                            <input
+                                                                type="checkbox"
+                                                                name="student_ids[]"
+                                                                value={s.id}
+                                                                disabled={s.is_yatim}
+                                                                checked={!s.is_yatim && checked}
+                                                                onChange={() => toggleStudent(s.id)}
+                                                                className="size-4 rounded border-gray-300"
+                                                            />
+                                                            <div className="min-w-0">
+                                                                <p className="truncate font-bold text-foreground">
+                                                                    {s.name}
+                                                                </p>
+                                                                <p className="text-[11px] text-muted-foreground">
+                                                                    NIS: {s.nis}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        {s.is_yatim && (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="shrink-0 border-sky-200 bg-sky-50 text-[10px] text-sky-700"
+                                                            >
+                                                                Bebas Bayar
+                                                            </Badge>
+                                                        )}
+                                                    </label>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            <Button type="submit" className="rounded-xl px-6">
+                                Terbitkan Tagihan
                             </Button>
                         </form>
                     </CardContent>
                 </Card>
 
-                {/* Generate Mass Bills */}
-                <Card className="lg:col-span-5">
+                {/* Pengaturan Sekolah & Nominal Default */}
+                <Card className="border-black/5 shadow-sm">
                     <CardHeader>
-                        <CardTitle>Terbitkan Tagihan Massal</CardTitle>
+                        <CardTitle className="flex items-center gap-2 text-base font-extrabold">
+                            <Settings className="size-4 text-primary" />
+                            Pengaturan Sekolah & Nominal Default
+                        </CardTitle>
                         <CardDescription>
-                            Siswa yatim otomatis dibebaskan dari tagihan SPP (BR-01).
+                            Sinkronisasi nama sekolah, rekening resmi, dan nominal default SPP/LKS.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form
-                            method="POST"
-                            action="/admin/tagihan/generate"
-                            className="flex flex-col gap-4"
-                        >
+                        <form method="POST" action="/admin/pengaturan" className="space-y-4">
                             <input type="hidden" name="_token" value={csrfToken} />
-
-                            <div>
-                                <label className="mb-1 block text-xs font-bold">Kategori Tagihan</label>
-                                <select
-                                    name="category_id"
-                                    required
-                                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-semibold"
-                                >
-                                    {categories.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">
-                                        Bulan (1-12, opsional)
-                                    </label>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <label htmlFor="school_name">Nama Sekolah</label>
                                     <Input
-                                        type="number"
-                                        name="month"
-                                        min="1"
-                                        max="12"
-                                        defaultValue={new Date().getMonth() + 1}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">Tahun</label>
-                                    <Input
-                                        type="number"
-                                        name="year"
-                                        defaultValue={new Date().getFullYear()}
+                                        id="school_name"
+                                        name="school_name"
+                                        defaultValue={setting.school_name || 'MI Nurul Falah'}
+                                        className="rounded-xl"
                                         required
                                     />
                                 </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">Nominal (Rp)</label>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="academic_year">Tahun Ajaran</label>
                                     <Input
-                                        type="number"
-                                        name="amount"
-                                        defaultValue={setting.default_spp || 55000}
+                                        id="academic_year"
+                                        name="academic_year"
+                                        defaultValue={setting.academic_year || '2026 / 2027'}
+                                        className="rounded-xl"
                                         required
                                     />
                                 </div>
-                                <div>
-                                    <label className="mb-1 block text-xs font-bold">Jatuh Tempo</label>
-                                    <Input type="date" name="due_date" required />
+                                <div className="space-y-1.5">
+                                    <label htmlFor="bank_name">Nama Bank</label>
+                                    <Input
+                                        id="bank_name"
+                                        name="bank_name"
+                                        defaultValue={setting.bank_name || 'Bank BRI'}
+                                        className="rounded-xl"
+                                        required
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="bank_account_no">Nomor Rekening</label>
+                                    <Input
+                                        id="bank_account_no"
+                                        name="bank_account_no"
+                                        defaultValue={setting.bank_account_no || ''}
+                                        className="rounded-xl"
+                                        required
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="bank_account_name">Atas Nama Rekening</label>
+                                    <Input
+                                        id="bank_account_name"
+                                        name="bank_account_name"
+                                        defaultValue={setting.bank_account_name || 'MI Nurul Falah'}
+                                        className="rounded-xl"
+                                        required
+                                    />
+                                </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="default_spp">Default SPP (Rp)</label>
+                                        <Input
+                                            id="default_spp"
+                                            name="default_spp"
+                                            type="number"
+                                            defaultValue={setting.default_spp ?? 55000}
+                                            className="rounded-xl"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="default_lks">Default LKS (Rp)</label>
+                                        <Input
+                                            id="default_lks"
+                                            name="default_lks"
+                                            type="number"
+                                            defaultValue={setting.default_lks ?? 150000}
+                                            className="rounded-xl"
+                                            required
+                                        />
+                                    </div>
                                 </div>
                             </div>
-
-                            <Button type="submit" variant="secondary">
-                                <ReceiptText className="size-4" />
-                                <span>Terbitkan Tagihan</span>
+                            <Button type="submit" variant="outline" className="rounded-xl">
+                                Simpan Pengaturan Sekolah
                             </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+
+                {/* Ganti Password Admin */}
+                <Card className="border-black/5 shadow-sm">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base font-extrabold">
+                            <KeyRound className="size-4 text-primary" />
+                            Ganti Kata Sandi Admin
+                        </CardTitle>
+                        <CardDescription>
+                            Ubah kata sandi default admin (<code className="text-xs">minurulfalahadmin</code>) demi
+                            keamanan akun.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <form method="POST" action="/password/update" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <input type="hidden" name="_token" value={csrfToken} />
+                            <div className="space-y-1.5">
+                                <label htmlFor="password_lama">Kata Sandi Lama</label>
+                                <Input
+                                    id="password_lama"
+                                    name="password_lama"
+                                    type="password"
+                                    required
+                                    className="rounded-xl"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label htmlFor="password_baru">Kata Sandi Baru</label>
+                                <Input
+                                    id="password_baru"
+                                    name="password_baru"
+                                    type="password"
+                                    minLength={6}
+                                    required
+                                    className="rounded-xl"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label htmlFor="password_baru_confirmation">Konfirmasi Kata Sandi Baru</label>
+                                <Input
+                                    id="password_baru_confirmation"
+                                    name="password_baru_confirmation"
+                                    type="password"
+                                    minLength={6}
+                                    required
+                                    className="rounded-xl"
+                                />
+                            </div>
+                            <div className="sm:col-span-3">
+                                <Button type="submit" variant="outline" className="rounded-xl">
+                                    Perbarui Kata Sandi
+                                </Button>
+                            </div>
                         </form>
                     </CardContent>
                 </Card>

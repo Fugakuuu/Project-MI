@@ -43,6 +43,7 @@
         ],
         'students' => $mappedStudents,
         'activeStudent' => $mappedActive,
+        'needsPasswordSetup' => $needsPasswordSetup ?? false,
         'stats' => [
             'total' => (float) ($stats['total'] ?? 0),
             'paid' => (float) ($stats['paid'] ?? 0),

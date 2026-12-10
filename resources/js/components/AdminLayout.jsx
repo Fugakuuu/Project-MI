@@ -28,7 +28,6 @@ function AdminSidebarContent({ currentPage, user, csrfToken, onNavigate }) {
     const navItems = [
         { key: 'admin.beranda', label: 'Beranda', href: '/admin', icon: Home },
         { key: 'admin.siswa', label: 'Data Siswa', href: '/admin/siswa', icon: Users },
-        { key: 'admin.kelas', label: 'Data Kelas', href: '/admin/kelas', icon: GraduationCap },
         { key: 'admin.pembayaran', label: 'Pembayaran', href: '/admin/pembayaran', icon: CreditCard },
         { key: 'admin.riwayat', label: 'Riwayat Transaksi', href: '/admin/riwayat', icon: History },
     ];
@@ -147,7 +146,7 @@ function AdminSidebarContent({ currentPage, user, csrfToken, onNavigate }) {
                         )}
                     >
                         <Settings className="size-4 shrink-0" />
-                        <span>Pengaturan</span>
+                        <span>Penetapan Tagihan</span>
                     </a>
                 </nav>
             </div>

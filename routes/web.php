@@ -27,9 +27,11 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/siswa', [AdminPanelController::class, 'siswa'])->name('siswa');
     Route::post('/siswa', [AdminPanelController::class, 'simpanSiswa'])->name('siswa.store');
     Route::post('/siswa/{siswa}', [AdminPanelController::class, 'perbaruiSiswa'])->name('siswa.update');
+    Route::delete('/siswa/{siswa}', [AdminPanelController::class, 'hapusSiswa'])->name('siswa.destroy');
     Route::get('/kelas', [AdminPanelController::class, 'kelas'])->name('kelas');
     Route::post('/kelas', [AdminPanelController::class, 'simpanKelas'])->name('kelas.store');
     Route::get('/pembayaran', [AdminPanelController::class, 'pembayaran'])->name('pembayaran');
+    Route::get('/pembayaran/{pembayaran}/bukti', [AdminPanelController::class, 'buktiPembayaran'])->name('pembayaran.bukti');
     Route::post('/pembayaran/cash', [AdminPanelController::class, 'simpanPembayaranTunai'])->name('pembayaran.cash');
     Route::post('/pembayaran/{pembayaran}/verify', [AdminPanelController::class, 'verifikasiPembayaran'])->name('pembayaran.verify');
     Route::get('/riwayat', [AdminPanelController::class, 'riwayat'])->name('riwayat');
@@ -44,10 +46,12 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
 // Rute Wali Murid
 Route::middleware(['auth', 'role:parent'])->group(function () {
     Route::get('/dashboard', [WaliBerandaController::class, 'index'])->name('dashboard');
+    Route::post('/anak/tambah', [WaliBerandaController::class, 'tambahAnak'])->name('parent.anak.tambah');
     Route::get('/pembayaran', [WaliTagihanController::class, 'index'])->name('pembayaran');
     Route::post('/pembayaran/{tagihan}/upload', [WaliTagihanController::class, 'unggahBukti'])->name('pembayaran.upload');
     Route::get('/riwayat', [WaliRiwayatController::class, 'index'])->name('riwayat');
 });
 
-// Keluar
+// Keluar & Ganti Password
 Route::post('/logout', [AutentikasiController::class, 'keluar'])->name('logout')->middleware('auth');
+Route::post('/password/update', [AutentikasiController::class, 'perbaruiPassword'])->name('password.update')->middleware('auth');

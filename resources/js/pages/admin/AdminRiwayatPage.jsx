@@ -14,6 +14,12 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { formatRupiah, getPaymentStatusVariant } from '@/lib/format';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 
 export function AdminRiwayatPage({
     user,
@@ -28,6 +34,7 @@ export function AdminRiwayatPage({
 }) {
     const [kpi, setKpi] = useState(initialKpi);
     const [rows, setRows] = useState(initialRows);
+    const [proofUrl, setProofUrl] = useState(null);
     const [pagination, setPagination] = useState(initialPagination);
     const [search, setSearch] = useState(filters.q || '');
     const [kelas, setKelas] = useState(filters.kelas || '');
@@ -174,16 +181,18 @@ export function AdminRiwayatPage({
                                 <TableHead>Nama Siswa</TableHead>
                                 <TableHead>Kelas</TableHead>
                                 <TableHead>Jenis</TableHead>
+                                <TableHead>Metode</TableHead>
                                 <TableHead>Bulan / Periode</TableHead>
                                 <TableHead>Jumlah</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead className="text-right">Detail</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {visibleRows.length === 0 ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={8}
+                                        colSpan={10}
                                         className="py-10 text-center text-muted-foreground"
                                     >
                                         Belum ada riwayat transaksi.
@@ -203,6 +212,9 @@ export function AdminRiwayatPage({
                                         </TableCell>
                                         <TableCell>{row.class_name}</TableCell>
                                         <TableCell>{row.category_name}</TableCell>
+                                        <TableCell>
+                                            <Badge variant="outline">{row.method_label || '-'}</Badge>
+                                        </TableCell>
                                         <TableCell>{row.period_label}</TableCell>
                                         <TableCell className="font-bold">
                                             {formatRupiah(row.amount_paid)}
@@ -211,6 +223,21 @@ export function AdminRiwayatPage({
                                             <Badge variant={getPaymentStatusVariant(row.status)}>
                                                 {row.status_label}
                                             </Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            {row.proof_url ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8 rounded-lg text-xs"
+                                                    onClick={() => setProofUrl(row.proof_url)}
+                                                >
+                                                    Lihat Bukti
+                                                </Button>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">-</span>
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -254,6 +281,23 @@ export function AdminRiwayatPage({
                     )}
                 </CardContent>
             </Card>
+
+            <Dialog open={Boolean(proofUrl)} onOpenChange={(o) => !o && setProofUrl(null)}>
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>Detail Bukti Transfer</DialogTitle>
+                    </DialogHeader>
+                    {proofUrl && (
+                        <div className="overflow-hidden rounded-xl border">
+                            <img
+                                src={proofUrl}
+                                alt="Bukti Transfer"
+                                className="max-h-[70vh] w-full object-contain bg-muted/20"
+                            />
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </AdminLayout>
     );
 }

@@ -34,7 +34,7 @@ class DatabaseSeeder extends Seeder
             'telepon' => '087865579786',
             'email' => 'tu@minurulfalah.sch.id',
             'peran' => 'admin',
-            'kata_sandi' => Hash::make('password'),
+            'kata_sandi' => Hash::make('minurulfalahadmin'),
         ]);
 
         $wali1 = Pengguna::create([
@@ -43,7 +43,7 @@ class DatabaseSeeder extends Seeder
             'telepon' => '081932101787',
             'email' => 'ahmad.sahroni@example.com',
             'peran' => 'parent',
-            'kata_sandi' => Hash::make('Ahmadsahroni1'),
+            'kata_sandi' => Hash::make('minururfalah'),
         ]);
 
         $wali2 = Pengguna::create([
@@ -52,7 +52,7 @@ class DatabaseSeeder extends Seeder
             'telepon' => '081234567890',
             'email' => 'siti.aminah@example.com',
             'peran' => 'parent',
-            'kata_sandi' => Hash::make('password'),
+            'kata_sandi' => Hash::make('minurulfalahadmin'),
         ]);
 
         // 3. Kelas

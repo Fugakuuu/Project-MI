@@ -331,6 +331,7 @@ export function AdminPembayaranPage({
                 <CardHeader className="border-b pb-4">
                     <CardTitle className="text-base">Semua Pembayaran</CardTitle>
                 </CardHeader>
+                <div className="overflow-x-auto">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -338,9 +339,11 @@ export function AdminPembayaranPage({
                             <TableHead>Nama</TableHead>
                             <TableHead>Kelas</TableHead>
                             <TableHead>Jenis</TableHead>
+                            <TableHead>Metode</TableHead>
                             <TableHead>Bulan / Periode</TableHead>
                             <TableHead>Jumlah</TableHead>
                             <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Detail</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -352,6 +355,9 @@ export function AdminPembayaranPage({
                                 <TableCell className="font-extrabold">{p.student_name}</TableCell>
                                 <TableCell>{p.class_name}</TableCell>
                                 <TableCell>{p.category_name}</TableCell>
+                                <TableCell>
+                                    <Badge variant="outline">{p.method_label || '-'}</Badge>
+                                </TableCell>
                                 <TableCell>{p.period_label}</TableCell>
                                 <TableCell className="font-bold">
                                     {formatRupiah(p.amount_paid)}
@@ -361,10 +367,26 @@ export function AdminPembayaranPage({
                                         {p.status_label}
                                     </Badge>
                                 </TableCell>
+                                <TableCell className="text-right">
+                                    {p.proof_url ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 rounded-lg text-xs"
+                                            onClick={() => setProofUrl(p.proof_url)}
+                                        >
+                                            Lihat Bukti
+                                        </Button>
+                                    ) : (
+                                        <span className="text-xs text-muted-foreground">-</span>
+                                    )}
+                                </TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
+                </div>
             </Card>
 
             {/* Reject Reason Modal */}

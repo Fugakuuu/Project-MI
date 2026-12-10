@@ -28,6 +28,7 @@ export function DashboardPage({
     user,
     students = [],
     activeStudent,
+    needsPasswordSetup = false,
     stats = {},
     recentBills = [],
     setting = {},
@@ -54,6 +55,66 @@ export function DashboardPage({
             activeStudent={activeStudent}
             csrfToken={csrfToken}
         >
+            {needsPasswordSetup && (
+                <Card className="mb-6 border-amber-300 bg-amber-50/80 shadow-sm">
+                    <CardContent className="p-5">
+                        <h3 className="text-sm font-extrabold text-amber-900">
+                            Atur Kata Sandi Baru Anda
+                        </h3>
+                        <p className="mt-1 text-xs text-amber-800">
+                            Anda masih menggunakan kata sandi default. Silakan atur kata sandi baru untuk keamanan akun.
+                        </p>
+                        <form method="POST" action="/password/update" className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <input type="hidden" name="_token" value={csrfToken} />
+                            <input
+                                type="password"
+                                name="password_baru"
+                                minLength={6}
+                                required
+                                placeholder="Kata sandi baru (min. 6 karakter)"
+                                className="h-9 rounded-xl border border-amber-300 bg-white px-3 text-xs"
+                            />
+                            <input
+                                type="password"
+                                name="password_baru_confirmation"
+                                minLength={6}
+                                required
+                                placeholder="Konfirmasi kata sandi baru"
+                                className="h-9 rounded-xl border border-amber-300 bg-white px-3 text-xs"
+                            />
+                            <Button type="submit" size="sm" className="h-9 rounded-xl">
+                                Simpan Kata Sandi
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Tambah Data Anak */}
+            <Card className="mb-6 border-black/5 shadow-sm">
+                <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p className="text-sm font-extrabold text-foreground">Tautkan Data Anak</p>
+                        <p className="text-xs text-muted-foreground">
+                            Masukkan NIS anak untuk menambahkan atau menautkan data siswa ke akun Anda.
+                        </p>
+                    </div>
+                    <form method="POST" action="/anak/tambah" className="flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="_token" value={csrfToken} />
+                        <input
+                            type="text"
+                            name="nis"
+                            required
+                            placeholder="Masukkan NIS anak..."
+                            className="h-9 w-48 rounded-xl border border-input bg-background px-3 text-xs"
+                        />
+                        <Button type="submit" size="sm" variant="outline" className="h-9 rounded-xl">
+                            Tambah Anak
+                        </Button>
+                    </form>
+                </CardContent>
+            </Card>
+
             {/* Header */}
             <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div>
@@ -123,7 +184,7 @@ export function DashboardPage({
                                         {activeStudent.name}
                                     </h2>
                                     <p className="mt-1 text-sm font-semibold text-emerald-100">
-                                        Kelas {activeStudent.class_name || '-'} · NISN {activeStudent.nisn}
+                                        Kelas {activeStudent.class_name || '-'} · NIS {activeStudent.nis || activeStudent.nisn}
                                     </p>
                                 </div>
                                 <div className="mt-5 flex flex-wrap items-center gap-2">
