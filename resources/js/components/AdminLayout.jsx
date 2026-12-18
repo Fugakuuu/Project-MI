@@ -191,9 +191,7 @@ export function AdminLayout({ currentPage, user, csrfToken, success, errors = []
             const buttons = form.querySelectorAll('button[type="submit"], button:not([type])');
             buttons.forEach((btn) => {
                 btn.disabled = true;
-                btn.classList.add('opacity-70', 'cursor-not-allowed');
-                btn.innerHTML =
-                    '<span class="inline-flex items-center gap-2"><svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>Memproses...</span>';
+                btn.classList.add('opacity-70', 'cursor-wait');
             });
         };
         document.addEventListener('submit', handleSubmit);
