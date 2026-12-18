@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SPRING_SNAPPY } from '@/components/ui/motion';
 import {
@@ -164,6 +164,24 @@ function AdminSidebarContent({ currentPage, user, csrfToken, onNavigate }) {
 }
 
 export function AdminLayout({ currentPage, user, csrfToken, success, errors = [], children }) {
+    const [showSuccess, setShowSuccess] = useState(Boolean(success));
+    const [showError, setShowError] = useState(Boolean(errors?.length > 0));
+
+    useEffect(() => {
+        setShowSuccess(Boolean(success));
+        if (success) {
+            const timer = setTimeout(() => setShowSuccess(false), 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [success]);
+
+    useEffect(() => {
+        setShowError(Boolean(errors?.length > 0));
+        if (errors?.length > 0) {
+            const timer = setTimeout(() => setShowError(false), 6000);
+            return () => clearTimeout(timer);
+        }
+    }, [errors]);
     return (
         <div className="relative min-h-screen bg-[#F7FAF6]">
             {/* Desktop Sidebar */}
@@ -236,14 +254,30 @@ export function AdminLayout({ currentPage, user, csrfToken, success, errors = []
 
                 <main className="relative z-10 flex-1 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-6xl">
-                        {success && (
-                            <Alert variant="success" className="mb-5">
+                        {showSuccess && success && (
+                            <Alert variant="success" className="mb-5 flex items-center justify-between gap-3">
                                 <AlertDescription>{success}</AlertDescription>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSuccess(false)}
+                                    className="rounded-md p-1 text-current/70 hover:bg-black/5 hover:text-current"
+                                    aria-label="Tutup notifikasi"
+                                >
+                                    <X className="size-4" />
+                                </button>
                             </Alert>
                         )}
-                        {errors?.length > 0 && (
-                            <Alert variant="destructive" className="mb-5">
+                        {showError && errors?.length > 0 && (
+                            <Alert variant="destructive" className="mb-5 flex items-center justify-between gap-3">
                                 <AlertDescription>{errors[0]}</AlertDescription>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowError(false)}
+                                    className="rounded-md p-1 text-current/70 hover:bg-black/5 hover:text-current"
+                                    aria-label="Tutup notifikasi"
+                                >
+                                    <X className="size-4" />
+                                </button>
                             </Alert>
                         )}
 

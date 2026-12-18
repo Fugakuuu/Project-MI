@@ -1059,79 +1059,132 @@ class AdminPanelController extends Controller
     public function eksporCsv(Request $request): StreamedResponse
     {
         $tipe = $request->query('type', 'bills');
-        $namaFile = "smartfalah-{$tipe}-" . now()->format('Ymd-His') . '.csv';
+        $namaFile = "smartfalah-{$tipe}-" . now()->format('Ymd-His') . '.xlsx';
 
-        return response()->streamDownload(function () use ($tipe) {
-            $keluaran = fopen('php://output', 'w');
-            fwrite($keluaran, "\xEF\xBB\xBF");
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle(ucfirst($tipe));
 
-            if ($tipe === 'students') {
-                fputcsv($keluaran, ['NIS', 'Nama Siswa', 'Kelas', 'Status', 'Total Tagihan', 'Terbayar', 'Sisa']);
-                Siswa::with(['kelas', 'daftarTagihan'])->orderBy('nama')->get()->each(function (Siswa $s) use ($keluaran) {
-                    $total = (float) $s->daftarTagihan->sum('nominal');
-                    $terbayar = (float) $s->daftarTagihan->where('status', 'paid')->sum('nominal');
-                    $statusLabel = $s->status_yatim ? 'Bebas Bayar' : ($total > 0 && $terbayar >= $total ? 'Lunas' : ($terbayar > 0 ? 'Sebagian' : 'Belum Bayar'));
-                    fputcsv($keluaran, [$s->nisn, $s->nama, $s->kelas?->nama ?? '-', $statusLabel, $total, $terbayar, $s->status_yatim ? 0 : max(0, $total - $terbayar)]);
-                });
-            } elseif ($tipe === 'payments') {
-                fputcsv($keluaran, ['Tanggal', 'Nama Siswa', 'Kelas', 'Jenis', 'Periode', 'Metode', 'Nominal', 'Status']);
-                Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])->latest('tanggal_bayar')->get()->each(function (Pembayaran $p) use ($keluaran) {
-                    fputcsv($keluaran, [
-                        $p->tanggal_bayar?->format('Y-m-d'),
-                        $p->siswa?->nama ?? '-',
-                        $p->siswa?->kelas?->nama ?? '-',
-                        $p->tagihan?->kategori?->nama ?? '-',
-                        $p->tagihan?->label_periode ?? '-',
-                        $p->label_metode,
-                        $p->jumlah_bayar,
-                        $p->label_status,
-                    ]);
-                });
-            } elseif ($tipe === 'rekap') {
-                fputcsv($keluaran, ['Kelas', 'Total Siswa', 'Lunas', 'Bebas Bayar', 'Sebagian', 'Belum Bayar', 'Progress (%)']);
-                Kelas::with(['daftarSiswa.daftarTagihan'])->orderBy('nama')->get()->each(function (Kelas $k) use ($keluaran) {
-                    $total = $k->daftarSiswa->count();
-                    $lunas = 0;
-                    $bebas = 0;
-                    $sebagian = 0;
-                    $belum = 0;
-                    foreach ($k->daftarSiswa as $s) {
-                        if ($s->status_yatim) {
-                            $bebas++;
-                            continue;
-                        }
-                        $t = (float) $s->daftarTagihan->sum('nominal');
-                        $p = (float) $s->daftarTagihan->where('status', 'paid')->sum('nominal');
-                        if ($t > 0 && $p >= $t) {
-                            $lunas++;
-                        } elseif ($p > 0) {
-                            $sebagian++;
-                        } else {
-                            $belum++;
-                        }
+        $rows = [];
+        $currencyCols = [];
+        $textCols = [];
+
+        if ($tipe === 'students') {
+            $headers = ['NISN', 'Nama Siswa', 'Kelas', 'Status', 'Total Tagihan', 'Terbayar', 'Sisa'];
+            $textCols = ['A'];
+            $currencyCols = ['E', 'F', 'G'];
+            Siswa::with(['kelas', 'daftarTagihan'])->orderBy('nama')->get()->each(function (Siswa $s) use (&$rows) {
+                $total = (float) $s->daftarTagihan->sum('nominal');
+                $terbayar = (float) $s->daftarTagihan->where('status', 'paid')->sum('nominal');
+                $statusLabel = $s->status_yatim ? 'Bebas Bayar' : ($total > 0 && $terbayar >= $total ? 'Lunas' : ($terbayar > 0 ? 'Sebagian' : 'Belum Bayar'));
+                $rows[] = [$s->nisn, $s->nama, $s->kelas?->nama ?? '-', $statusLabel, $total, $terbayar, $s->status_yatim ? 0 : max(0, $total - $terbayar)];
+            });
+        } elseif ($tipe === 'payments') {
+            $headers = ['Tanggal', 'Nama Siswa', 'Kelas', 'Jenis', 'Periode', 'Metode', 'Nominal', 'Status'];
+            $currencyCols = ['G'];
+            Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])->latest('tanggal_bayar')->get()->each(function (Pembayaran $p) use (&$rows) {
+                $rows[] = [
+                    $p->tanggal_bayar?->format('Y-m-d'),
+                    $p->siswa?->nama ?? '-',
+                    $p->siswa?->kelas?->nama ?? '-',
+                    $p->tagihan?->kategori?->nama ?? '-',
+                    $p->tagihan?->label_periode ?? '-',
+                    $p->label_metode,
+                    (float) $p->jumlah_bayar,
+                    $p->label_status,
+                ];
+            });
+        } elseif ($tipe === 'rekap') {
+            $headers = ['Kelas', 'Total Siswa', 'Lunas', 'Bebas Bayar', 'Sebagian', 'Belum Bayar', 'Progress (%)'];
+            Kelas::with(['daftarSiswa.daftarTagihan'])->orderBy('nama')->get()->each(function (Kelas $k) use (&$rows) {
+                $total = $k->daftarSiswa->count();
+                $lunas = 0;
+                $bebas = 0;
+                $sebagian = 0;
+                $belum = 0;
+                foreach ($k->daftarSiswa as $s) {
+                    if ($s->status_yatim) {
+                        $bebas++;
+                        continue;
                     }
-                    $persen = $total > 0 ? round((($lunas + $bebas) / $total) * 100) : 0;
-                    fputcsv($keluaran, ['Kelas ' . $k->nama, $total, $lunas, $bebas, $sebagian, $belum, $persen . '%']);
-                });
-            } else {
-                fputcsv($keluaran, ['NIS', 'Nama Siswa', 'Kelas', 'Jenis Tagihan', 'Periode', 'Nominal', 'Jatuh Tempo', 'Status']);
-                Tagihan::with(['siswa.kelas', 'kategori'])->orderByDesc('tahun')->orderByDesc('bulan')->get()->each(function (Tagihan $t) use ($keluaran) {
-                    fputcsv($keluaran, [
-                        $t->siswa?->nisn ?? '-',
-                        $t->siswa?->nama ?? '-',
-                        $t->siswa?->kelas?->nama ?? '-',
-                        $t->kategori?->nama ?? '-',
-                        $t->label_periode,
-                        $t->nominal,
-                        $t->jatuh_tempo?->format('Y-m-d') ?? '-',
-                        $t->label_status,
-                    ]);
-                });
-            }
+                    $t = (float) $s->daftarTagihan->sum('nominal');
+                    $p = (float) $s->daftarTagihan->where('status', 'paid')->sum('nominal');
+                    if ($t > 0 && $p >= $t) {
+                        $lunas++;
+                    } elseif ($p > 0) {
+                        $sebagian++;
+                    } else {
+                        $belum++;
+                    }
+                }
+                $persen = $total > 0 ? round((($lunas + $bebas) / $total) * 100) : 0;
+                $rows[] = ['Kelas ' . $k->nama, $total, $lunas, $bebas, $sebagian, $belum, $persen . '%'];
+            });
+        } else {
+            $headers = ['NISN', 'Nama Siswa', 'Kelas', 'Jenis Tagihan', 'Periode', 'Nominal', 'Jatuh Tempo', 'Status'];
+            $textCols = ['A'];
+            $currencyCols = ['F'];
+            Tagihan::with(['siswa.kelas', 'kategori'])->orderByDesc('tahun')->orderByDesc('bulan')->get()->each(function (Tagihan $t) use (&$rows) {
+                $rows[] = [
+                    $t->siswa?->nisn ?? '-',
+                    $t->siswa?->nama ?? '-',
+                    $t->siswa?->kelas?->nama ?? '-',
+                    $t->kategori?->nama ?? '-',
+                    $t->label_periode,
+                    (float) $t->nominal,
+                    $t->jatuh_tempo?->format('Y-m-d') ?? '-',
+                    $t->label_status,
+                ];
+            });
+        }
 
-            fclose($keluaran);
+        $sheet->fromArray($headers, null, 'A1');
+        if (!empty($rows)) {
+            $sheet->fromArray($rows, null, 'A2');
+        }
+
+        $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
+        $lastRow = count($rows) + 1;
+
+        $sheet->getStyle("A1:{$lastCol}1")->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => '065F46']],
+            'fill' => [
+                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'D1FAE5'],
+            ],
+            'alignment' => ['vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(24);
+
+        $sheet->getStyle("A1:{$lastCol}{$lastRow}")->applyFromArray([
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                    'color' => ['rgb' => 'D1D5DB'],
+                ],
+            ],
+        ]);
+
+        foreach ($textCols as $col) {
+            for ($r = 2; $r <= $lastRow; $r++) {
+                $sheet->setCellValueExplicit("{$col}{$r}", (string) $sheet->getCell("{$col}{$r}")->getValue(), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            }
+        }
+        foreach ($currencyCols as $col) {
+            $sheet->getStyle("{$col}2:{$col}{$lastRow}")->getNumberFormat()->setFormatCode('#,##0');
+        }
+
+        for ($c = 1; $c <= count($headers); $c++) {
+            $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($c);
+            $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+        }
+
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
         }, $namaFile, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 }
