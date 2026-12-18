@@ -44,6 +44,9 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::post('/akun', [AdminPanelController::class, 'perbaruiAkun'])->name('akun.update');
     Route::post('/pengguna-admin', [AdminPanelController::class, 'simpanAdmin'])->name('pengguna-admin.store');
     Route::delete('/pengguna-admin/{pengguna}', [AdminPanelController::class, 'hapusAdmin'])->name('pengguna-admin.destroy');
+    Route::get('/orang-tua', [AdminPanelController::class, 'orangTua'])->name('orang-tua');
+    Route::post('/orang-tua/{pengguna}/reset-password', [AdminPanelController::class, 'resetPasswordOrangTua'])->name('orang-tua.reset-password');
+    Route::delete('/orang-tua/{pengguna}', [AdminPanelController::class, 'hapusOrangTua'])->name('orang-tua.destroy');
     Route::post('/tagihan/generate', [AdminPanelController::class, 'terbitkanTagihan'])->name('tagihan.generate');
     Route::get('/export', [AdminPanelController::class, 'eksporCsv'])->name('export');
 });

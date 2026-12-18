@@ -16,6 +16,7 @@ import { AdminRiwayatPage } from '@/pages/admin/AdminRiwayatPage';
 import { AdminLaporanKeuanganPage } from '@/pages/admin/AdminLaporanKeuanganPage';
 import { AdminLaporanRekapPage } from '@/pages/admin/AdminLaporanRekapPage';
 import { AdminPengaturanPage } from '@/pages/admin/AdminPengaturanPage';
+import { AdminOrangTuaPage } from '@/pages/admin/AdminOrangTuaPage';
 
 const PAGES = {
     login: LoginPage,
@@ -30,6 +31,7 @@ const PAGES = {
     'admin.laporan-keuangan': AdminLaporanKeuanganPage,
     'admin.laporan-rekap': AdminLaporanRekapPage,
     'admin.pengaturan': AdminPengaturanPage,
+    'admin.orang-tua': AdminOrangTuaPage,
 };
 
 const rootEl = document.getElementById('app');

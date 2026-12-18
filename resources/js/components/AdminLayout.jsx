@@ -30,6 +30,7 @@ function AdminSidebarContent({ currentPage, user, csrfToken, onNavigate }) {
     const navItems = [
         { key: 'admin.beranda', label: 'Beranda', href: '/admin', icon: Home },
         { key: 'admin.siswa', label: 'Data Siswa', href: '/admin/siswa', icon: Users },
+        { key: 'admin.orang-tua', label: 'Data Orang Tua', href: '/admin/orang-tua', icon: Users },
         { key: 'admin.pengaturan', label: 'Penetapan Tagihan', href: '/admin/pengaturan', icon: FileText },
         { key: 'admin.pembayaran', label: 'Pembayaran', href: '/admin/pembayaran', icon: CreditCard },
         { key: 'admin.riwayat', label: 'Riwayat Transaksi', href: '/admin/riwayat', icon: History },

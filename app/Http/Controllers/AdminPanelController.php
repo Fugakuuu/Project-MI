@@ -796,6 +796,73 @@ class AdminPanelController extends Controller
         return back()->with('success', 'Akun admin berhasil dihapus.');
     }
 
+    public function orangTua(): View
+    {
+        $siswaPerWali = Siswa::with('kelas')
+            ->whereNotNull('pengguna_wali_id')
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'nisn', 'kelas_id', 'pengguna_wali_id'])
+            ->groupBy('pengguna_wali_id');
+
+        $parents = Pengguna::where('peran', 'parent')
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'nama_pengguna', 'email', 'telepon'])
+            ->map(function ($p) use ($siswaPerWali) {
+                $anak = ($siswaPerWali->get($p->id) ?? collect())->map(fn ($s) => [
+                    'id' => $s->id,
+                    'name' => $s->nama,
+                    'nisn' => $s->nisn,
+                    'class_name' => $s->kelas?->nama ?? '-',
+                ])->values()->all();
+
+                return [
+                    'id' => $p->id,
+                    'name' => $p->nama,
+                    'username' => $p->nama_pengguna,
+                    'email' => $p->email,
+                    'phone' => $p->telepon,
+                    'children' => $anak,
+                ];
+            });
+
+        return $this->tampilkanAdmin('admin.orang-tua', 'Data Orang Tua', [
+            'parents' => $parents,
+        ]);
+    }
+
+    public function resetPasswordOrangTua(Request $request, Pengguna $pengguna): RedirectResponse
+    {
+        if ($pengguna->peran !== 'parent') {
+            return back()->withErrors(['parent' => 'Pengguna yang dipilih bukan akun orang tua.']);
+        }
+
+        $tervalidasi = $request->validate([
+            'kata_sandi' => ['required', 'string', 'min:6'],
+        ], [
+            'kata_sandi.required' => 'Kata sandi baru wajib diisi.',
+            'kata_sandi.min' => 'Kata sandi baru minimal 6 karakter.',
+        ]);
+
+        $pengguna->update([
+            'kata_sandi' => \Illuminate\Support\Facades\Hash::make($tervalidasi['kata_sandi']),
+        ]);
+
+        return back()->with('success', "Kata sandi untuk akun {$pengguna->nama} (@{$pengguna->nama_pengguna}) berhasil direset.");
+    }
+
+    public function hapusOrangTua(Pengguna $pengguna): RedirectResponse
+    {
+        if ($pengguna->peran !== 'parent') {
+            return back()->withErrors(['parent' => 'Pengguna yang dipilih bukan akun orang tua.']);
+        }
+
+        Siswa::where('pengguna_wali_id', $pengguna->id)->update(['pengguna_wali_id' => null]);
+        $nama = $pengguna->nama;
+        $pengguna->delete();
+
+        return back()->with('success', "Akun orang tua {$nama} berhasil dihapus.");
+    }
+
     public function perbaruiAkun(Request $request): RedirectResponse
     {
         $pengguna = auth()->user();
