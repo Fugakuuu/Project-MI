@@ -165,25 +165,6 @@ function AdminSidebarContent({ currentPage, user, csrfToken, onNavigate }) {
 }
 
 export function AdminLayout({ currentPage, user, csrfToken, success, errors = [], children }) {
-    const [showSuccess, setShowSuccess] = useState(Boolean(success));
-    const [showError, setShowError] = useState(Boolean(errors?.length > 0));
-
-    useEffect(() => {
-        setShowSuccess(Boolean(success));
-        if (success) {
-            const timer = setTimeout(() => setShowSuccess(false), 5000);
-            return () => clearTimeout(timer);
-        }
-    }, [success]);
-
-    useEffect(() => {
-        setShowError(Boolean(errors?.length > 0));
-        if (errors?.length > 0) {
-            const timer = setTimeout(() => setShowError(false), 6000);
-            return () => clearTimeout(timer);
-        }
-    }, [errors]);
-
     useEffect(() => {
         const handleSubmit = (e) => {
             if (e.defaultPrevented) return;
@@ -193,6 +174,8 @@ export function AdminLayout({ currentPage, user, csrfToken, success, errors = []
             buttons.forEach((btn) => {
                 btn.disabled = true;
                 btn.classList.add('opacity-70', 'cursor-wait');
+                btn.innerHTML =
+                    '<span class="inline-flex items-center gap-2"><svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>Memproses...</span>';
             });
         };
         document.addEventListener('submit', handleSubmit);
@@ -270,33 +253,6 @@ export function AdminLayout({ currentPage, user, csrfToken, success, errors = []
 
                 <main className="relative z-10 flex-1 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-6xl">
-                        {showSuccess && success && (
-                            <Alert variant="success" className="mb-5 flex items-center justify-between gap-3">
-                                <AlertDescription>{success}</AlertDescription>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowSuccess(false)}
-                                    className="rounded-md p-1 text-current/70 hover:bg-black/5 hover:text-current"
-                                    aria-label="Tutup notifikasi"
-                                >
-                                    <X className="size-4" />
-                                </button>
-                            </Alert>
-                        )}
-                        {showError && errors?.length > 0 && (
-                            <Alert variant="destructive" className="mb-5 flex items-center justify-between gap-3">
-                                <AlertDescription>{errors[0]}</AlertDescription>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowError(false)}
-                                    className="rounded-md p-1 text-current/70 hover:bg-black/5 hover:text-current"
-                                    aria-label="Tutup notifikasi"
-                                >
-                                    <X className="size-4" />
-                                </button>
-                            </Alert>
-                        )}
-
                         {children}
                     </div>
                 </main>
