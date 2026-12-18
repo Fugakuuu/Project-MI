@@ -703,6 +703,14 @@ class AdminPanelController extends Controller
                     'class_name' => $s->kelas?->nama ?? '-',
                     'is_yatim' => (bool) $s->status_yatim,
                 ]),
+            'admins' => Pengguna::where('peran', 'admin')->orderBy('nama')->get(['id', 'nama', 'nama_pengguna', 'email', 'telepon'])
+                ->map(fn ($a) => [
+                    'id' => $a->id,
+                    'name' => $a->nama,
+                    'username' => $a->nama_pengguna,
+                    'email' => $a->email,
+                    'phone' => $a->telepon,
+                ]),
         ]);
     }
 
@@ -736,6 +744,56 @@ class AdminPanelController extends Controller
         }
 
         return back()->with('success', 'Pengaturan sekolah berhasil disimpan.');
+    }
+
+    public function simpanAdmin(Request $request): RedirectResponse
+    {
+        $tervalidasi = $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'nama_pengguna' => ['required', 'string', 'min:3', 'max:50', 'unique:pengguna,nama_pengguna'],
+            'email' => ['nullable', 'email', 'max:100', 'unique:pengguna,email'],
+            'telepon' => ['nullable', 'string', 'max:20'],
+            'kata_sandi' => ['required', 'string', 'min:6'],
+        ], [
+            'nama.required' => 'Nama lengkap wajib diisi.',
+            'nama_pengguna.required' => 'Username wajib diisi.',
+            'nama_pengguna.min' => 'Username minimal 3 karakter.',
+            'nama_pengguna.unique' => 'Username sudah digunakan.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan.',
+            'kata_sandi.required' => 'Kata sandi wajib diisi.',
+            'kata_sandi.min' => 'Kata sandi minimal 6 karakter.',
+        ]);
+
+        Pengguna::create([
+            'nama' => trim($tervalidasi['nama']),
+            'nama_pengguna' => trim($tervalidasi['nama_pengguna']),
+            'email' => !empty($tervalidasi['email']) ? trim($tervalidasi['email']) : null,
+            'telepon' => !empty($tervalidasi['telepon']) ? trim($tervalidasi['telepon']) : null,
+            'peran' => 'admin',
+            'kata_sandi' => \Illuminate\Support\Facades\Hash::make($tervalidasi['kata_sandi']),
+        ]);
+
+        return back()->with('success', 'Akun admin baru berhasil ditambahkan.');
+    }
+
+    public function hapusAdmin(Pengguna $pengguna): RedirectResponse
+    {
+        if ($pengguna->peran !== 'admin') {
+            return back()->withErrors(['admin' => 'Pengguna yang dipilih bukan admin.']);
+        }
+
+        if ($pengguna->id === auth()->id()) {
+            return back()->withErrors(['admin' => 'Anda tidak dapat menghapus akun Anda sendiri.']);
+        }
+
+        if (Pengguna::where('peran', 'admin')->count() <= 1) {
+            return back()->withErrors(['admin' => 'Minimal harus ada 1 akun admin.']);
+        }
+
+        $pengguna->delete();
+
+        return back()->with('success', 'Akun admin berhasil dihapus.');
     }
 
     public function perbaruiAkun(Request $request): RedirectResponse

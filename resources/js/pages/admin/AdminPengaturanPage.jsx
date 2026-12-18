@@ -8,6 +8,9 @@ import {
     Square,
     Eye,
     EyeOff,
+    UserPlus,
+    Trash2,
+    ShieldCheck,
 } from 'lucide-react';
 import { AdminLayout } from '@/components/AdminLayout';
 import {
@@ -43,6 +46,7 @@ export function AdminPengaturanPage({
     categories = [],
     classes = [],
     students = [],
+    admins = [],
     success,
     errors,
     csrfToken,
@@ -555,6 +559,141 @@ export function AdminPengaturanPage({
                                     Perbarui Kata Sandi
                                 </Button>
                             </div>
+                        </form>
+                    </CardContent>
+                </Card>
+
+                {/* Manajemen Akun Admin */}
+                <Card className="border-black/5 shadow-sm">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base font-extrabold">
+                            <ShieldCheck className="size-4 text-primary" />
+                            Manajemen Akun Admin
+                        </CardTitle>
+                        <CardDescription>
+                            Tambah atau hapus akun administrator (TU / Bendahara) yang memiliki akses ke panel admin.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {/* Daftar Admin */}
+                        <div className="space-y-2">
+                            <h4 className="text-sm font-semibold text-foreground">Daftar Admin Terdaftar ({admins.length})</h4>
+                            <div className="divide-y divide-black/5 rounded-xl border border-black/10 bg-muted/20">
+                                {admins.map((adm) => {
+                                    const isSelf = Number(adm.id) === Number(user?.id);
+                                    return (
+                                        <div key={adm.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                                            <div className="space-y-0.5">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-semibold text-sm">{adm.name}</span>
+                                                    <Badge variant="secondary" className="text-[11px]">
+                                                        @{adm.username}
+                                                    </Badge>
+                                                    {isSelf && (
+                                                        <Badge className="text-[11px]">Anda</Badge>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {adm.email || 'Tanpa email'} • {adm.phone || 'Tanpa no. telepon'}
+                                                </p>
+                                            </div>
+                                            {!isSelf && admins.length > 1 && (
+                                                <form
+                                                    method="POST"
+                                                    action={`/admin/pengguna-admin/${adm.id}`}
+                                                    onSubmit={(e) => {
+                                                        if (!window.confirm(`Hapus akun admin "${adm.name}" (@${adm.username})?`)) {
+                                                            e.preventDefault();
+                                                        }
+                                                    }}
+                                                >
+                                                    <input type="hidden" name="_token" value={csrfToken} />
+                                                    <input type="hidden" name="_method" value="DELETE" />
+                                                    <Button
+                                                        type="submit"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="text-destructive hover:bg-destructive/10 hover:text-destructive rounded-lg"
+                                                    >
+                                                        <Trash2 className="size-4 mr-1" />
+                                                        Hapus
+                                                    </Button>
+                                                </form>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Form Tambah Admin Baru */}
+                        <form method="POST" action="/admin/pengguna-admin" className="space-y-4 border-t border-black/5 pt-4">
+                            <input type="hidden" name="_token" value={csrfToken} />
+                            <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <UserPlus className="size-4 text-primary" />
+                                Tambah Admin Baru
+                            </h4>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                <div className="space-y-1.5">
+                                    <label htmlFor="admin_nama">Nama Lengkap</label>
+                                    <Input
+                                        id="admin_nama"
+                                        name="nama"
+                                        type="text"
+                                        placeholder="Contoh: Admin TU 3"
+                                        required
+                                        className="rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="admin_username">Username</label>
+                                    <Input
+                                        id="admin_username"
+                                        name="nama_pengguna"
+                                        type="text"
+                                        placeholder="Contoh: admin_tu3"
+                                        minLength={3}
+                                        required
+                                        className="rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="admin_password">Kata Sandi</label>
+                                    <Input
+                                        id="admin_password"
+                                        name="kata_sandi"
+                                        type="password"
+                                        placeholder="Minimal 6 karakter"
+                                        minLength={6}
+                                        required
+                                        className="rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="admin_email">Email (Opsional)</label>
+                                    <Input
+                                        id="admin_email"
+                                        name="email"
+                                        type="email"
+                                        placeholder="admin@sekolah.sch.id"
+                                        className="rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="admin_telepon">No. Telepon (Opsional)</label>
+                                    <Input
+                                        id="admin_telepon"
+                                        name="telepon"
+                                        type="text"
+                                        placeholder="0812xxxxxxxx"
+                                        className="rounded-xl"
+                                    />
+                                </div>
+                            </div>
+                            <Button type="submit" className="rounded-xl">
+                                <UserPlus className="size-4 mr-2" />
+                                Tambah Admin
+                            </Button>
                         </form>
                     </CardContent>
                 </Card>
