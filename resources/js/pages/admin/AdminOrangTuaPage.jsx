@@ -12,6 +12,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 
 export function AdminOrangTuaPage({
     user,
@@ -23,6 +31,7 @@ export function AdminOrangTuaPage({
 }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [resetTarget, setResetTarget] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
 
     const filteredParents = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
@@ -203,31 +212,16 @@ export function AdminOrangTuaPage({
                                                 Reset Password
                                             </Button>
 
-                                            <form
-                                                method="POST"
-                                                action={`/admin/orang-tua/${parent.id}`}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !window.confirm(
-                                                            `Hapus akun orang tua "${parent.name}" (@${parent.username})? Siswa yang terhubung akan dilepas tautannya.`
-                                                        )
-                                                    ) {
-                                                        e.preventDefault();
-                                                    }
-                                                }}
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setDeleteTarget(parent)}
+                                                className="rounded-lg text-destructive hover:bg-destructive/10 hover:text-destructive"
                                             >
-                                                <input type="hidden" name="_token" value={csrfToken} />
-                                                <input type="hidden" name="_method" value="DELETE" />
-                                                <Button
-                                                    type="submit"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="rounded-lg text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                                >
-                                                    <Trash2 className="mr-1.5 size-3.5" />
-                                                    Hapus
-                                                </Button>
-                                            </form>
+                                                <Trash2 className="mr-1.5 size-3.5" />
+                                                Hapus
+                                            </Button>
                                         </div>
                                     </div>
                                 ))}
@@ -236,6 +230,41 @@ export function AdminOrangTuaPage({
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Dialog Konfirmasi Hapus Akun Orang Tua */}
+            <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+                <DialogContent className="rounded-2xl sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Hapus Akun Orang Tua</DialogTitle>
+                        <DialogDescription>
+                            Apakah Anda yakin ingin menghapus akun{' '}
+                            <span className="font-semibold text-foreground">
+                                {deleteTarget?.name} (@{deleteTarget?.username})
+                            </span>
+                            ? Siswa yang terhubung akan dilepas tautannya.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setDeleteTarget(null)}
+                            className="rounded-xl"
+                        >
+                            Batal
+                        </Button>
+                        {deleteTarget && (
+                            <form method="POST" action={`/admin/orang-tua/${deleteTarget.id}`}>
+                                <input type="hidden" name="_token" value={csrfToken} />
+                                <input type="hidden" name="_method" value="DELETE" />
+                                <Button type="submit" variant="destructive" className="w-full rounded-xl sm:w-auto">
+                                    Ya, Hapus Akun
+                                </Button>
+                            </form>
+                        )}
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AdminLayout>
     );
 }

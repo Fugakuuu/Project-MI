@@ -24,6 +24,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 
 const MONTHS = [
     { value: '1', label: 'Januari' },
@@ -57,6 +65,7 @@ export function AdminPengaturanPage({
     const [year, setYear] = useState(String(new Date().getFullYear()));
     const [targetType, setTargetType] = useState('class');
     const [selectedClassId, setSelectedClassId] = useState(classes[0]?.id ? String(classes[0].id) : '');
+    const [deleteAdminTarget, setDeleteAdminTarget] = useState(null);
 
     const getDefaultAmountForCategory = (catId) => {
         const cat = categories.find((c) => String(c.id) === String(catId));
@@ -598,27 +607,16 @@ export function AdminPengaturanPage({
                                                 </p>
                                             </div>
                                             {!isSelf && admins.length > 1 && (
-                                                <form
-                                                    method="POST"
-                                                    action={`/admin/pengguna-admin/${adm.id}`}
-                                                    onSubmit={(e) => {
-                                                        if (!window.confirm(`Hapus akun admin "${adm.name}" (@${adm.username})?`)) {
-                                                            e.preventDefault();
-                                                        }
-                                                    }}
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setDeleteAdminTarget(adm)}
+                                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive rounded-lg"
                                                 >
-                                                    <input type="hidden" name="_token" value={csrfToken} />
-                                                    <input type="hidden" name="_method" value="DELETE" />
-                                                    <Button
-                                                        type="submit"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="text-destructive hover:bg-destructive/10 hover:text-destructive rounded-lg"
-                                                    >
-                                                        <Trash2 className="size-4 mr-1" />
-                                                        Hapus
-                                                    </Button>
-                                                </form>
+                                                    <Trash2 className="size-4 mr-1" />
+                                                    Hapus
+                                                </Button>
                                             )}
                                         </div>
                                     );
@@ -700,6 +698,41 @@ export function AdminPengaturanPage({
                 </>
                 )}
             </div>
+
+            {/* Dialog Konfirmasi Hapus Akun Admin */}
+            <Dialog open={Boolean(deleteAdminTarget)} onOpenChange={(open) => !open && setDeleteAdminTarget(null)}>
+                <DialogContent className="rounded-2xl sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Hapus Akun Admin</DialogTitle>
+                        <DialogDescription>
+                            Apakah Anda yakin ingin menghapus akun admin{' '}
+                            <span className="font-semibold text-foreground">
+                                {deleteAdminTarget?.name} (@{deleteAdminTarget?.username})
+                            </span>
+                            ?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setDeleteAdminTarget(null)}
+                            className="rounded-xl"
+                        >
+                            Batal
+                        </Button>
+                        {deleteAdminTarget && (
+                            <form method="POST" action={`/admin/pengguna-admin/${deleteAdminTarget.id}`}>
+                                <input type="hidden" name="_token" value={csrfToken} />
+                                <input type="hidden" name="_method" value="DELETE" />
+                                <Button type="submit" variant="destructive" className="w-full rounded-xl sm:w-auto">
+                                    Ya, Hapus Admin
+                                </Button>
+                            </form>
+                        )}
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AdminLayout>
     );
 }

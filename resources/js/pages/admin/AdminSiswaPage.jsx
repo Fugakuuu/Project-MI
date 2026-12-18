@@ -55,6 +55,7 @@ export function AdminSiswaPage({
     const [searchQuery, setSearchQuery] = useState(filters.q || '');
     const [selectedClassId, setSelectedClassId] = useState(filters.kelas ? String(filters.kelas) : '');
     const [selectedStatus, setSelectedStatus] = useState(filters.status || '');
+    const [showResetDialog, setShowResetDialog] = useState(false);
 
     const [studentModalOpen, setStudentModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState(null);
@@ -469,15 +470,11 @@ export function AdminSiswaPage({
                                 Menghapus seluruh data siswa untuk memulai tahun ajaran baru.
                             </p>
                             <Button
-                                type="submit"
+                                type="button"
                                 variant="destructive"
                                 size="sm"
                                 className="mt-3"
-                                onClick={(e) => {
-                                    if (!window.confirm('Yakin ingin menghapus semua data siswa?')) {
-                                        e.preventDefault();
-                                    }
-                                }}
+                                onClick={() => setShowResetDialog(true)}
                             >
                                 Hapus Data Siswa
                             </Button>
@@ -531,6 +528,34 @@ export function AdminSiswaPage({
                             </Button>
                         </DialogFooter>
                     </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Dialog Konfirmasi Reset Data Siswa */}
+            <Dialog open={showResetDialog} onOpenChange={setShowResetDialog}>
+                <DialogContent className="rounded-2xl sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Reset Semua Data Siswa</DialogTitle>
+                        <DialogDescription>
+                            Yakin ingin menghapus seluruh data siswa beserta tagihan dan pembayarannya? Tindakan ini tidak dapat dibatalkan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowResetDialog(false)}
+                            className="rounded-xl"
+                        >
+                            Batal
+                        </Button>
+                        <form method="POST" action="/admin/siswa/reset">
+                            <input type="hidden" name="_token" value={csrfToken} />
+                            <Button type="submit" variant="destructive" className="w-full rounded-xl sm:w-auto">
+                                Ya, Hapus Semua
+                            </Button>
+                        </form>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </AdminLayout>
