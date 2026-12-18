@@ -15,7 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\PastikanPeranPengguna::class,
         ]);
         $middleware->redirectGuestsTo('/login');
+        $middleware->validateCsrfTokens(except: ['logout']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
+            if ($request->is('logout')) {
+                return redirect()->route('login');
+            }
+            return back()->withErrors(['csrf' => 'Sesi halaman telah berakhir. Silakan muat ulang dan coba lagi.']);
+        });
     })->create();
