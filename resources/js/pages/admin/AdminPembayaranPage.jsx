@@ -6,6 +6,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Table,
     TableBody,
     TableCell,
@@ -35,6 +42,8 @@ export function AdminPembayaranPage({
     csrfToken,
 }) {
     const [selectedStudentId, setSelectedStudentId] = useState('');
+    const [studentSearch, setStudentSearch] = useState('');
+    const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
     const [selectedCategoryId, setSelectedCategoryId] = useState(
         categories[0]?.id ? String(categories[0].id) : ''
     );
@@ -131,69 +140,118 @@ export function AdminPembayaranPage({
                     >
                         <input type="hidden" name="_token" value={csrfToken} />
 
-                        <div>
+                        <div className="relative">
                             <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                                 Siswa *
                             </label>
-                            <select
-                                required
-                                value={selectedStudentId}
-                                onChange={(e) => handleStudentSelect(e.target.value)}
-                                className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-semibold"
-                            >
-                                <option value="">-- Pilih Siswa --</option>
-                                {students.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                        {s.name} (Kelas {s.class_name})
-                                    </option>
-                                ))}
-                            </select>
+                            <Input
+                                type="text"
+                                required={!selectedStudentId}
+                                value={studentSearch}
+                                onFocus={() => setStudentDropdownOpen(true)}
+                                onBlur={() => setTimeout(() => setStudentDropdownOpen(false), 150)}
+                                onChange={(e) => {
+                                    setStudentSearch(e.target.value);
+                                    setSelectedStudentId('');
+                                    setStudentDropdownOpen(true);
+                                }}
+                                placeholder="Ketik atau pilih nama siswa..."
+                                className="h-11 rounded-xl text-sm font-semibold"
+                            />
+                            {studentDropdownOpen && (
+                                <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border bg-white p-1 shadow-lg">
+                                    {students
+                                        .filter((s) =>
+                                            !studentSearch.trim() ||
+                                            s.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+                                            (s.class_name || '').toLowerCase().includes(studentSearch.toLowerCase())
+                                        )
+                                        .map((s) => (
+                                            <button
+                                                key={s.id}
+                                                type="button"
+                                                onMouseDown={(e) => {
+                                                    e.preventDefault();
+                                                    handleStudentSelect(String(s.id));
+                                                    setStudentSearch(`${s.name.toUpperCase()} (Kelas ${s.class_name})`);
+                                                    setStudentDropdownOpen(false);
+                                                }}
+                                                className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-secondary/60"
+                                            >
+                                                <span className="uppercase">{s.name}</span>
+                                                <span className="text-xs text-muted-foreground">Kelas {s.class_name}</span>
+                                            </button>
+                                        ))}
+                                    {students.filter((s) =>
+                                        !studentSearch.trim() ||
+                                        s.name.toLowerCase().includes(studentSearch.toLowerCase()) ||
+                                        (s.class_name || '').toLowerCase().includes(studentSearch.toLowerCase())
+                                    ).length === 0 && (
+                                        <p className="px-3 py-2 text-xs text-muted-foreground">
+                                            Siswa tidak ditemukan.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div>
                             <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                                 Jenis Pembayaran
                             </label>
-                            <select
-                                value={selectedCategoryId}
-                                onChange={(e) => {
-                                    setSelectedCategoryId(e.target.value);
+                            <Select
+                                value={String(selectedCategoryId || '')}
+                                onValueChange={(v) => {
+                                    setSelectedCategoryId(v);
                                     setSelectedBillId('');
                                 }}
-                                className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-semibold"
                             >
-                                {categories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
+                                <SelectTrigger className="h-11 w-full rounded-xl">
+                                    <SelectValue placeholder="Pilih Jenis Pembayaran" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {categories.map((cat) => (
+                                        <SelectItem key={cat.id} value={String(cat.id)}>
+                                            {cat.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div>
                             <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                                 Tagihan / Periode *
                             </label>
-                            <select
+                            <input
+                                type="hidden"
                                 name="bill_id"
                                 value={selectedBill ? String(selectedBill.id) : ''}
-                                onChange={(e) => setSelectedBillId(e.target.value)}
+                            />
+                            <Select
+                                value={selectedBill ? String(selectedBill.id) : ''}
+                                onValueChange={(v) => setSelectedBillId(v)}
                                 disabled={!selectedStudentId || matchingBills.length === 0}
-                                required
-                                className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-semibold disabled:opacity-60"
                             >
-                                {!selectedStudentId ? (
-                                    <option value="">-- Pilih siswa terlebih dahulu --</option>
-                                ) : matchingBills.length === 0 ? (
-                                    <option value="">Tidak ada tagihan belum lunas</option>
-                                ) : (
-                                    matchingBills.map((b) => (
-                                        <option key={b.id} value={b.id}>
+                                <SelectTrigger className="h-11 w-full rounded-xl">
+                                    <SelectValue
+                                        placeholder={
+                                            !selectedStudentId
+                                                ? '-- Pilih siswa terlebih dahulu --'
+                                                : matchingBills.length === 0
+                                                    ? 'Tidak ada tagihan belum lunas'
+                                                    : 'Pilih Tagihan / Periode'
+                                        }
+                                    />
+                                </SelectTrigger>
+                                <SelectContent className="max-h-64">
+                                    {matchingBills.map((b) => (
+                                        <SelectItem key={b.id} value={String(b.id)}>
                                             {b.category_name} · {b.period_label}
-                                        </option>
-                                    ))
-                                )}
-                            </select>
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div>

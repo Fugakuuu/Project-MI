@@ -167,35 +167,11 @@ export function ParentLayout({ currentPage, user, activeStudent, csrfToken, chil
             </header>
 
             {/* Main Content */}
-            <main className="pb-24 lg:pb-10 lg:pl-64">
+            <main className="pb-10 lg:pl-64">
                 <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                     {children}
                 </div>
             </main>
-
-            {/* Mobile Bottom Navigation */}
-            <nav
-                aria-label="Navigasi cepat"
-                className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t bg-card/95 backdrop-blur lg:hidden"
-            >
-                {NAV_ITEMS.map((item) => {
-                    const Icon = item.icon;
-                    const active = currentPage === item.key;
-                    return (
-                        <a
-                            key={item.key}
-                            href={`${item.href}${querySuffix}`}
-                            className={cn(
-                                'flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-bold transition-colors',
-                                active ? 'text-primary' : 'text-muted-foreground'
-                            )}
-                        >
-                            <Icon className={cn('size-5', active && 'stroke-[2.5]')} />
-                            <span>{item.label}</span>
-                        </a>
-                    );
-                })}
-            </nav>
         </div>
     );
 }

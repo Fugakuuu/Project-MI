@@ -58,5 +58,6 @@
             'bank_account_name' => $setting?->atas_nama_rekening,
         ],
         'success' => session('success'),
+        'errors' => $errors->all(),
     ],
 ])

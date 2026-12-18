@@ -26,6 +26,8 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/', [AdminPanelController::class, 'beranda'])->name('beranda');
     Route::get('/siswa', [AdminPanelController::class, 'siswa'])->name('siswa');
     Route::post('/siswa', [AdminPanelController::class, 'simpanSiswa'])->name('siswa.store');
+    Route::post('/siswa/reset', [AdminPanelController::class, 'resetSiswa'])->name('siswa.reset');
+    Route::post('/siswa/import', [AdminPanelController::class, 'importSiswa'])->name('siswa.import');
     Route::post('/siswa/{siswa}', [AdminPanelController::class, 'perbaruiSiswa'])->name('siswa.update');
     Route::delete('/siswa/{siswa}', [AdminPanelController::class, 'hapusSiswa'])->name('siswa.destroy');
     Route::get('/kelas', [AdminPanelController::class, 'kelas'])->name('kelas');
@@ -39,6 +41,7 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->name('admin.')->grou
     Route::get('/laporan/rekap', [AdminPanelController::class, 'laporanRekap'])->name('laporan.rekap');
     Route::get('/pengaturan', [AdminPanelController::class, 'pengaturan'])->name('pengaturan');
     Route::post('/pengaturan', [AdminPanelController::class, 'perbaruiPengaturan'])->name('pengaturan.update');
+    Route::post('/akun', [AdminPanelController::class, 'perbaruiAkun'])->name('akun.update');
     Route::post('/tagihan/generate', [AdminPanelController::class, 'terbitkanTagihan'])->name('tagihan.generate');
     Route::get('/export', [AdminPanelController::class, 'eksporCsv'])->name('export');
 });

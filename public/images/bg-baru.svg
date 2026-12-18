@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCFDFB"/>
+      <stop offset="55%" stop-color="#F6FAF6"/>
+      <stop offset="100%" stop-color="#EDF5EE"/>
+    </linearGradient>
+    <linearGradient id="topWaveMain" x1="0%" y1="0%" x2="100%" y2="20%">
+      <stop offset="0%" stop-color="#074B24"/>
+      <stop offset="35%" stop-color="#137A34"/>
+      <stop offset="70%" stop-color="#3DAE33"/>
+      <stop offset="100%" stop-color="#0B5E2E"/>
+    </linearGradient>
+    <linearGradient id="topWaveRibbon" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0D6E33" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#7FD13B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06401E" stop-opacity="0.6"/>
+    </linearGradient>
+    <linearGradient id="bottomWave1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D7EEDB" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#C6E7CC" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#B4DFBD" stop-opacity="0.8"/>
+    </linearGradient>
+    <linearGradient id="bottomWave2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#BCE3C4" stop-opacity="0.6"/>
+      <stop offset="60%" stop-color="#A3D7AE" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#8CCB9B" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base Cream/Off-White Canvas -->
+  <rect width="1920" height="1080" fill="url(#bgBase)"/>
+
+  <!-- Top Emerald-Lime Wave -->
+  <path d="M0 0 H1920 V195 C1660 250 1440 120 1120 145 C820 168 620 265 320 245 C140 233 50 198 0 175 Z" fill="url(#topWaveMain)"/>
+  <path d="M0 138 C320 210 680 180 1020 105 C1360 30 1650 55 1920 148 V0 H0 Z" fill="url(#topWaveRibbon)"/>
+
+  <!-- Subtle Islamic 8-Point Star Ornament (Top Right) -->
+  <g transform="translate(1735, 118)" opacity="0.16" fill="none" stroke="#FFFFFF" stroke-width="5">
+    <rect x="-48" y="-48" width="96" height="96" rx="6"/>
+    <rect x="-48" y="-48" width="96" height="96" rx="6" transform="rotate(45)"/>
+    <circle cx="0" cy="0" r="24"/>
+  </g>
+
+  <!-- Bottom Mint/Pastel Green Waves -->
+  <path d="M0 915 C320 860 620 975 980 950 C1340 925 1620 835 1920 885 V1080 H0 Z" fill="url(#bottomWave1)"/>
+  <path d="M0 985 C380 1030 740 935 1120 975 C1480 1012 1720 940 1920 960 V1080 H0 Z" fill="url(#bottomWave2)"/>
+
+  <!-- Subtle Stylized Leaves (Bottom Right) -->
+  <g transform="translate(1810, 1010)" opacity="0.32" fill="#1E8C3A">
+    <path d="M0 0 C-22 -60 -5 -120 35 -155 C55 -105 42 -42 0 0 Z"/>
+    <path d="M-25 15 C-75 -20 -95 -75 -75 -125 C-35 -95 -15 -40 -25 15 Z" fill="#3DAE33"/>
+    <path d="M25 20 C20 -35 55 -85 105 -105 C100 -50 70 -5 25 20 Z" fill="#0B5E2E"/>
+  </g>
+</svg>

@@ -20,9 +20,11 @@ class WaliBerandaController extends Controller
 
         $statistik = [
             'total' => 0,
+            'total_count' => 0,
             'paid' => 0,
             'unpaid' => 0,
             'pending' => 0,
+            'pending_count' => 0,
         ];
 
         $daftarTagihan = collect();
@@ -34,9 +36,11 @@ class WaliBerandaController extends Controller
                 ->get();
 
             $statistik['total'] = $daftarTagihan->sum('nominal');
+            $statistik['total_count'] = $daftarTagihan->count();
             $statistik['paid'] = $daftarTagihan->where('status', 'paid')->sum('nominal');
             $statistik['unpaid'] = $daftarTagihan->whereIn('status', ['unpaid', 'rejected'])->sum('nominal');
             $statistik['pending'] = $daftarTagihan->where('status', 'pending')->sum('nominal');
+            $statistik['pending_count'] = $daftarTagihan->where('status', 'pending')->count();
         }
 
         $pengaturan = PengaturanSekolah::saatIni();

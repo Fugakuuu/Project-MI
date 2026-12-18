@@ -2,6 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { AdminLayout } from '@/components/AdminLayout';
 import { Card, CardContent } from '@/components/ui/card';
+import { TableSkeleton } from '@/components/ui/skeleton';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +47,7 @@ export function AdminRiwayatPage({
     const [search, setSearch] = useState(filters.q || '');
     const [kelas, setKelas] = useState(filters.kelas || '');
     const [status, setStatus] = useState(filters.status || '');
+    const [loading, setLoading] = useState(false);
     const isFirstRender = useRef(true);
 
     useEffect(() => {
@@ -141,28 +150,30 @@ export function AdminRiwayatPage({
                                     className="h-10 pl-9"
                                 />
                             </div>
-                            <select
-                                value={kelas}
-                                onChange={(e) => setKelas(e.target.value)}
-                                className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-semibold"
-                            >
-                                <option value="">Semua Kelas</option>
-                                {classes.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                        Kelas {c.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <select
-                                value={status}
-                                onChange={(e) => setStatus(e.target.value)}
-                                className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-semibold"
-                            >
-                                <option value="">Semua Status</option>
-                                <option value="approved">Terverifikasi</option>
-                                <option value="pending">Menunggu Verifikasi</option>
-                                <option value="rejected">Ditolak</option>
-                            </select>
+                            <Select value={kelas || 'all'} onValueChange={(v) => setKelas(v === 'all' ? '' : v)}>
+                                <SelectTrigger className="h-10 w-full min-w-[160px] rounded-xl sm:w-[170px]">
+                                    <SelectValue placeholder="Semua Kelas" />
+                                </SelectTrigger>
+                                <SelectContent className="max-h-64">
+                                    <SelectItem value="all">Semua Kelas</SelectItem>
+                                    {classes.map((c) => (
+                                        <SelectItem key={c.id} value={String(c.id)}>
+                                            {String(c.name).toLowerCase().startsWith('kelas') ? c.name : `Kelas ${c.name}`}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Select value={status || 'all'} onValueChange={(v) => setStatus(v === 'all' ? '' : v)}>
+                                <SelectTrigger className="h-10 w-full min-w-[170px] rounded-xl sm:w-[185px]">
+                                    <SelectValue placeholder="Semua Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Status</SelectItem>
+                                    <SelectItem value="approved">Terverifikasi</SelectItem>
+                                    <SelectItem value="pending">Menunggu Verifikasi</SelectItem>
+                                    <SelectItem value="rejected">Ditolak</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <Button asChild size="sm">
@@ -173,77 +184,134 @@ export function AdminRiwayatPage({
                         </Button>
                     </div>
 
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-12">No</TableHead>
-                                <TableHead>Tanggal</TableHead>
-                                <TableHead>Nama Siswa</TableHead>
-                                <TableHead>Kelas</TableHead>
-                                <TableHead>Jenis</TableHead>
-                                <TableHead>Metode</TableHead>
-                                <TableHead>Bulan / Periode</TableHead>
-                                <TableHead>Jumlah</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Detail</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {visibleRows.length === 0 ? (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={10}
-                                        className="py-10 text-center text-muted-foreground"
-                                    >
+                    {loading ? (
+                        <TableSkeleton rows={5} />
+                    ) : (
+                        <>
+                            {/* Tampilan Kartu Otomatis di Mobile */}
+                            <div className="space-y-3 md:hidden">
+                                {visibleRows.length === 0 ? (
+                                    <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
                                         Belum ada riwayat transaksi.
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                visibleRows.map((row, idx) => (
-                                    <TableRow key={row.id}>
-                                        <TableCell className="text-muted-foreground">
-                                            {(pagination.from || 1) + idx}
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground">
-                                            {row.payment_date}
-                                        </TableCell>
-                                        <TableCell className="font-extrabold">
-                                            {row.student_name}
-                                        </TableCell>
-                                        <TableCell>{row.class_name}</TableCell>
-                                        <TableCell>{row.category_name}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="outline">{row.method_label || '-'}</Badge>
-                                        </TableCell>
-                                        <TableCell>{row.period_label}</TableCell>
-                                        <TableCell className="font-bold">
-                                            {formatRupiah(row.amount_paid)}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={getPaymentStatusVariant(row.status)}>
-                                                {row.status_label}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            {row.proof_url ? (
+                                    </div>
+                                ) : (
+                                    visibleRows.map((row) => (
+                                        <div
+                                            key={row.id}
+                                            className="rounded-xl border border-black/5 bg-white p-4 shadow-sm"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div>
+                                                    <p className="font-extrabold text-foreground">{row.student_name}</p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Kelas {row.class_name} · {row.payment_date}
+                                                    </p>
+                                                </div>
+                                                <Badge variant={getPaymentStatusVariant(row.status)}>
+                                                    {row.status_label}
+                                                </Badge>
+                                            </div>
+                                            <div className="mt-3 flex items-center justify-between border-t pt-3 text-sm">
+                                                <div>
+                                                    <span className="font-semibold text-foreground">{row.category_name}</span>
+                                                    <span className="text-xs text-muted-foreground"> · {row.period_label}</span>
+                                                </div>
+                                                <span className="font-extrabold text-primary">
+                                                    {formatRupiah(row.amount_paid)}
+                                                </span>
+                                            </div>
+                                            {row.proof_url && (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
                                                     size="sm"
-                                                    className="h-8 rounded-lg text-xs"
+                                                    className="mt-3 h-8 w-full rounded-lg text-xs"
                                                     onClick={() => setProofUrl(row.proof_url)}
                                                 >
                                                     Lihat Bukti
                                                 </Button>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground">-</span>
                                             )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+
+                            {/* Tampilan Tabel di Desktop */}
+                            <div className="hidden md:block">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="w-12">No</TableHead>
+                                            <TableHead>Tanggal</TableHead>
+                                            <TableHead>Nama Siswa</TableHead>
+                                            <TableHead>Kelas</TableHead>
+                                            <TableHead>Jenis</TableHead>
+                                            <TableHead>Metode</TableHead>
+                                            <TableHead>Bulan / Periode</TableHead>
+                                            <TableHead>Jumlah</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead className="text-right">Detail</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {visibleRows.length === 0 ? (
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={10}
+                                                    className="py-10 text-center text-muted-foreground"
+                                                >
+                                                    Belum ada riwayat transaksi.
+                                                </TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            visibleRows.map((row, idx) => (
+                                                <TableRow key={row.id}>
+                                                    <TableCell className="text-muted-foreground">
+                                                        {(pagination.from || 1) + idx}
+                                                    </TableCell>
+                                                    <TableCell className="text-muted-foreground">
+                                                        {row.payment_date}
+                                                    </TableCell>
+                                                    <TableCell className="font-extrabold">
+                                                        {row.student_name}
+                                                    </TableCell>
+                                                    <TableCell>{row.class_name}</TableCell>
+                                                    <TableCell>{row.category_name}</TableCell>
+                                                    <TableCell>
+                                                        <Badge variant="outline">{row.method_label || '-'}</Badge>
+                                                    </TableCell>
+                                                    <TableCell>{row.period_label}</TableCell>
+                                                    <TableCell className="font-bold">
+                                                        {formatRupiah(row.amount_paid)}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Badge variant={getPaymentStatusVariant(row.status)}>
+                                                            {row.status_label}
+                                                        </Badge>
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {row.proof_url ? (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="h-8 rounded-lg text-xs"
+                                                                onClick={() => setProofUrl(row.proof_url)}
+                                                            >
+                                                                Lihat Bukti
+                                                            </Button>
+                                                        ) : (
+                                                            <span className="text-xs text-muted-foreground">-</span>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </>
+                    )}
 
                     {pagination.last_page > 1 && (
                         <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t pt-4 sm:flex-row">

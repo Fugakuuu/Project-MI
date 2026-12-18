@@ -738,6 +738,152 @@ class AdminPanelController extends Controller
         return back()->with('success', 'Pengaturan sekolah berhasil disimpan.');
     }
 
+    public function perbaruiAkun(Request $request): RedirectResponse
+    {
+        $pengguna = auth()->user();
+
+        $tervalidasi = $request->validate([
+            'name' => ['nullable', 'string', 'max:100'],
+            'username' => ['required', 'string', 'min:3', 'max:50', 'unique:pengguna,nama_pengguna,' . $pengguna->id],
+            'email' => ['nullable', 'email', 'max:100', 'unique:pengguna,email,' . $pengguna->id],
+            'password_lama' => ['nullable', 'string'],
+            'password_baru' => ['nullable', 'string', 'min:6'],
+        ], [
+            'username.required' => 'Username wajib diisi.',
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.unique' => 'Username sudah digunakan.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan.',
+            'password_baru.min' => 'Kata sandi baru minimal 6 karakter.',
+        ]);
+
+        $dataUpdate = [
+            'nama_pengguna' => trim($tervalidasi['username']),
+        ];
+
+        if (!empty($tervalidasi['name'])) {
+            $dataUpdate['nama'] = trim($tervalidasi['name']);
+        }
+
+        if (!empty($tervalidasi['email'])) {
+            $dataUpdate['email'] = trim($tervalidasi['email']);
+        }
+
+        if (!empty($tervalidasi['password_baru'])) {
+            if ($request->has('password_lama')) {
+                if (empty($tervalidasi['password_lama']) || !\Illuminate\Support\Facades\Hash::check($tervalidasi['password_lama'], $pengguna->kata_sandi)) {
+                    return back()->withErrors(['password_lama' => 'Kata sandi lama tidak sesuai.']);
+                }
+                if ($request->has('password_baru_confirmation') && $tervalidasi['password_baru'] !== $request->input('password_baru_confirmation')) {
+                    return back()->withErrors(['password_baru' => 'Konfirmasi kata sandi baru tidak cocok.']);
+                }
+            }
+            $dataUpdate['kata_sandi'] = \Illuminate\Support\Facades\Hash::make($tervalidasi['password_baru']);
+        }
+
+        $pengguna->update($dataUpdate);
+
+        return back()->with('success', 'Profile admin berhasil diperbarui.');
+    }
+
+    public function resetSiswa(): RedirectResponse
+    {
+        \Illuminate\Support\Facades\DB::statement('TRUNCATE TABLE pembayaran, tagihan, siswa RESTART IDENTITY CASCADE');
+
+        return back()->with('success', 'Seluruh data siswa dan tagihan berhasil direset.');
+    }
+
+    public function importSiswa(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt'],
+        ], [
+            'file.required' => 'File wajib dipilih.',
+            'file.mimes' => 'Format file harus XLSX atau CSV.',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $rows = [];
+
+        if ($ext === 'xlsx') {
+            $zip = new \ZipArchive();
+            if ($zip->open($file->getRealPath()) === true) {
+                $sharedStrings = [];
+                if (($ssXml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
+                    $ss = simplexml_load_string($ssXml);
+                    if ($ss) {
+                        foreach ($ss->si as $si) {
+                            $sharedStrings[] = (string) ($si->t ?? '');
+                        }
+                    }
+                }
+                if (($sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml')) !== false) {
+                    $sheet = simplexml_load_string($sheetXml);
+                    if ($sheet && isset($sheet->sheetData->row)) {
+                        foreach ($sheet->sheetData->row as $row) {
+                            $rowData = [];
+                            foreach ($row->c as $c) {
+                                $val = (string) $c->v;
+                                if ((string) $c['t'] === 's' && isset($sharedStrings[(int) $val])) {
+                                    $val = $sharedStrings[(int) $val];
+                                }
+                                $rowData[] = trim($val);
+                            }
+                            if (array_filter($rowData)) {
+                                $rows[] = $rowData;
+                            }
+                        }
+                    }
+                }
+                $zip->close();
+            }
+        } else {
+            if (($handle = fopen($file->getRealPath(), 'r')) !== false) {
+                while (($data = fgetcsv($handle, 1000, ',')) !== false) {
+                    if (array_filter($data)) {
+                        $rows[] = array_map('trim', $data);
+                    }
+                }
+                fclose($handle);
+            }
+        }
+
+        if (count($rows) < 2) {
+            return back()->withErrors(['file' => 'File kosong atau hanya berisi header.']);
+        }
+
+        // Skip header row
+        array_shift($rows);
+        $imported = 0;
+
+        foreach ($rows as $row) {
+            $nis = $row[0] ?? '';
+            $nama = $row[1] ?? '';
+            $namaKelas = $row[2] ?? '';
+            if ($nis === '' || $nama === '') {
+                continue;
+            }
+
+            $kelas = null;
+            if ($namaKelas !== '') {
+                $kelas = Kelas::firstOrCreate(['nama' => $namaKelas]);
+            }
+
+            Siswa::updateOrCreate(
+                ['nisn' => $nis],
+                [
+                    'nama' => $nama,
+                    'kelas_id' => $kelas?->id,
+                    'status_yatim' => false,
+                ]
+            );
+            $imported++;
+        }
+
+        return back()->with('success', "{$imported} data siswa berhasil diimport.");
+    }
+
     public function terbitkanTagihan(Request $request, LayananTagihan $layananTagihan): RedirectResponse
     {
         $tervalidasi = $request->validate([

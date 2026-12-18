@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { SPRING_SMOOTH, SPRING_SNAPPY, StaggerContainer, StaggerItem } from '@/components/ui/motion';
 import { Eye, EyeOff, Info, Lock, Phone, User, UserPlus, LogIn } from 'lucide-react';
 import { BrandEmblem } from '@/components/BrandEmblem';
 import { Button } from '@/components/ui/button';
@@ -26,99 +28,109 @@ export function LoginPage({
     const [tab, setTab] = useState(activeTab === 'register' ? 'register' : 'login');
     const [showPassword, setShowPassword] = useState(false);
 
-    return (
-        <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-gradient-to-b from-[#fafcf8] via-[#f4f9f1] to-[#ebf4e7]">
-            {/* Top Green Wave Header */}
-            <header className="relative z-10 shrink-0">
-                <svg
-                    className="pointer-events-none absolute inset-x-0 top-0 h-40 w-full sm:h-44"
-                    viewBox="0 0 1440 240"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                >
-                    <defs>
-                        <linearGradient id="headerGradMain" x1="0%" y1="0%" x2="100%" y2="25%">
-                            <stop offset="0%" stopColor="#0A5C2B" />
-                            <stop offset="35%" stopColor="#1E8C3A" />
-                            <stop offset="68%" stopColor="#4EB432" />
-                            <stop offset="100%" stopColor="#0B5E2E" />
-                        </linearGradient>
-                        <linearGradient id="headerGradRibbon" x1="0%" y1="100%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="#0D6E33" stopOpacity=".55" />
-                            <stop offset="50%" stopColor="#7FD13B" stopOpacity=".35" />
-                            <stop offset="100%" stopColor="#074B24" stopOpacity=".7" />
-                        </linearGradient>
-                    </defs>
-                    <path
-                        d="M0 0h1440v175c-150 45-280-40-480-70-185-28-305 50-530 80C235 212 95 180 0 152Z"
-                        fill="url(#headerGradMain)"
-                    />
-                    <path
-                        d="M0 122c240 58 480 23 735-34s490-36 705 44V0H0Z"
-                        fill="url(#headerGradRibbon)"
-                    />
-                </svg>
+    // State & real-time validation untuk Tab Masuk
+    const [loginForm, setLoginForm] = useState({
+        login: oldInput.login || '',
+        password: '',
+    });
+    const [loginTouched, setLoginTouched] = useState({});
 
-                <div className="relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-5 sm:px-8 lg:px-12">
+    // State & real-time validation untuk Tab Buat Akun Baru
+    const [registerForm, setRegisterForm] = useState({
+        username: oldInput.username || '',
+        phone: oldInput.phone || '',
+        password: '',
+    });
+    const [registerTouched, setRegisterTouched] = useState({});
+
+    const validateLogin = (values) => {
+        const errs = {};
+        if (!values.login.trim()) {
+            errs.login = 'Username, email, No. HP, atau NIS wajib diisi.';
+        } else if (values.login.trim().length < 3) {
+            errs.login = 'Minimal 3 karakter.';
+        }
+        if (!values.password) {
+            errs.password = 'Kata sandi wajib diisi.';
+        }
+        return errs;
+    };
+
+    const validateRegister = (values) => {
+        const errs = {};
+        const username = values.username.trim();
+        const phone = values.phone.trim();
+
+        if (!username) {
+            errs.username = 'Username wajib diisi.';
+        } else if (username.length < 3) {
+            errs.username = 'Username minimal 3 karakter.';
+        } else if (/\s/.test(username)) {
+            errs.username = 'Username tidak boleh mengandung spasi.';
+        }
+
+        if (!phone) {
+            errs.phone = 'No. Handphone wajib diisi.';
+        } else if (!/^[0-9+]{9,15}$/.test(phone)) {
+            errs.phone = 'Masukkan nomor HP yang valid (9–15 digit angka).';
+        }
+
+        if (!values.password) {
+            errs.password = 'Kata sandi wajib diisi.';
+        } else if (values.password.length < 6) {
+            errs.password = 'Kata sandi minimal 6 karakter.';
+        }
+        return errs;
+    };
+
+    const loginErrors = validateLogin(loginForm);
+    const registerErrors = validateRegister(registerForm);
+
+    const handleLoginSubmit = (e) => {
+        setLoginTouched({ login: true, password: true });
+        if (Object.keys(loginErrors).length > 0) {
+            e.preventDefault();
+        }
+    };
+
+    const handleRegisterSubmit = (e) => {
+        setRegisterTouched({ username: true, phone: true, password: true });
+        if (Object.keys(registerErrors).length > 0) {
+            e.preventDefault();
+        }
+    };
+
+    return (
+        <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-slate-50">
+            {/* Background Image Layer */}
+            <div
+                className="pointer-events-none fixed inset-0 bg-[url('/images/bg-baru.svg')] bg-cover bg-center bg-no-repeat"
+                aria-hidden="true"
+            />
+
+            {/* Top Transparent Brand Header */}
+            <header className="relative z-10 shrink-0">
+                <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-5 sm:px-8 lg:px-12">
                     <div className="flex items-center gap-3 sm:gap-4">
-                        <BrandEmblem className="size-12 shrink-0 drop-shadow-md sm:size-16" />
+                        <img
+                            src="/images/logo-sekolah.webp"
+                            alt="Logo MI Nurul Falah"
+                            className="size-12 shrink-0 object-contain drop-shadow-md sm:size-16"
+                        />
                         <div className="flex flex-col text-white">
                             <span className="text-xl font-extrabold tracking-wide drop-shadow-sm sm:text-3xl">
                                 SMARTFALAH
                             </span>
-                            <span className="text-[11px] font-medium text-white/90 sm:text-sm">
+                            <span className="text-[11px] font-medium text-white/95 drop-shadow-sm sm:text-sm">
                                 Solusi Cerdas untuk Administrasi Sekolah Anda
                             </span>
                         </div>
                     </div>
-
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                className="rounded-full border border-white/30 bg-white/20 text-white backdrop-blur-md hover:bg-white/30"
-                            >
-                                <Info className="size-3.5" />
-                                <span className="hidden sm:inline">Akun Demo</span>
-                                <span className="sm:hidden">Demo</span>
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-sm">
-                            <DialogHeader>
-                                <DialogTitle>Akun Demo SmartFalah</DialogTitle>
-                                <DialogDescription>
-                                    Gunakan kredensial berikut untuk mencoba portal wali murid atau panel admin TU.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="flex flex-col gap-3 text-sm">
-                                <div className="rounded-xl border bg-secondary/40 p-3">
-                                    <p className="font-extrabold text-primary">Wali Murid</p>
-                                    <p className="mt-1 text-muted-foreground">
-                                        Username: <strong className="text-foreground">ahmadsahroni</strong>
-                                    </p>
-                                    <p className="text-muted-foreground">
-                                        Password: <strong className="text-foreground">Ahmadsahroni1</strong>
-                                    </p>
-                                </div>
-                                <div className="rounded-xl border bg-secondary/40 p-3">
-                                    <p className="font-extrabold text-primary">Admin TU (/admin)</p>
-                                    <p className="mt-1 text-muted-foreground">
-                                        Username: <strong className="text-foreground">admin_tu</strong>
-                                    </p>
-                                    <p className="text-muted-foreground">
-                                        Password: <strong className="text-foreground">password</strong>
-                                    </p>
-                                </div>
-                            </div>
-                        </DialogContent>
-                    </Dialog>
                 </div>
             </header>
 
             {/* Main Hero + Auth Card */}
-            <main className="relative z-10 flex flex-1 items-center px-4 pb-16 pt-10 sm:px-8 lg:px-12 lg:pt-6">
+            <main className="relative z-10 flex flex-1 items-center px-4 pb-12 pt-8 sm:px-8 lg:px-12">
                 <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
                     {/* Left Hero Copy */}
                     <div className="flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left">
@@ -138,11 +150,11 @@ export function LoginPage({
                             MI Nurul Falah · Tahun Ajaran 2026/2027
                         </div>
 
-                        <div className="mt-6 hidden max-w-md lg:block">
+                        <div className="mt-4 max-w-xs sm:max-w-sm lg:mt-6 lg:max-w-md">
                             <img
-                                src="/assets/hero-madrasah.jpg"
+                                src="/images/model-anak.webp"
                                 alt="Ilustrasi Siswa dan Madrasah MI Nurul Falah"
-                                className="max-h-72 w-full object-contain mix-blend-multiply"
+                                className="max-h-56 w-full object-contain sm:max-h-64 lg:max-h-72"
                             />
                         </div>
                     </div>
@@ -176,57 +188,96 @@ export function LoginPage({
                                         </CardDescription>
                                     </div>
 
-                                    {errors.length > 0 && (
-                                        <Alert variant="destructive" className="mt-4">
-                                            <AlertDescription>{errors[0]}</AlertDescription>
-                                        </Alert>
-                                    )}
+                                    <AnimatePresence mode="wait">
+                                        {errors.length > 0 && (
+                                            <motion.div
+                                                key="login-error"
+                                                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                                                transition={SPRING_SNAPPY}
+                                            >
+                                                <Alert variant="destructive" className="mt-4">
+                                                    <AlertDescription>{errors[0]}</AlertDescription>
+                                                </Alert>
+                                            </motion.div>
+                                        )}
 
-                                    {success && (
-                                        <Alert variant="success" className="mt-4">
-                                            <AlertDescription>{success}</AlertDescription>
-                                        </Alert>
-                                    )}
+                                        {success && (
+                                            <motion.div
+                                                key="login-success"
+                                                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                                                transition={SPRING_SNAPPY}
+                                            >
+                                                <Alert variant="success" className="mt-4">
+                                                    <AlertDescription>{success}</AlertDescription>
+                                                </Alert>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
 
                                     <TabsContent value="login" className="mt-5">
-                                        <form method="POST" action="/login" className="flex flex-col gap-4">
+                                        <form method="POST" action="/login" onSubmit={handleLoginSubmit} noValidate className="flex flex-col gap-4">
                                             <input type="hidden" name="_token" value={csrfToken} />
 
-                                            <div className="relative">
-                                                <User className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
-                                                <Input
-                                                    name="login"
-                                                    type="text"
-                                                    placeholder="Username, email, No. HP, atau NIS"
-                                                    defaultValue={oldInput.login || ''}
-                                                    autoComplete="username"
-                                                    required
-                                                    className="pl-10"
-                                                />
+                                            <div>
+                                                <div className="relative">
+                                                    <User className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
+                                                    <Input
+                                                        name="login"
+                                                        type="text"
+                                                        placeholder="Username, email, No. HP, atau NIS"
+                                                        value={loginForm.login}
+                                                        onChange={(e) => {
+                                                            setLoginForm((prev) => ({ ...prev, login: e.target.value }));
+                                                            setLoginTouched((prev) => ({ ...prev, login: true }));
+                                                        }}
+                                                        onBlur={() => setLoginTouched((prev) => ({ ...prev, login: true }))}
+                                                        autoComplete="username"
+                                                        required
+                                                        className={`pl-10 ${loginTouched.login && loginErrors.login ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                                                    />
+                                                </div>
+                                                {loginTouched.login && loginErrors.login && (
+                                                    <p className="mt-1 text-xs font-medium text-destructive">{loginErrors.login}</p>
+                                                )}
                                             </div>
 
-                                            <div className="relative">
-                                                <Lock className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
-                                                <Input
-                                                    name="password"
-                                                    type={showPassword ? 'text' : 'password'}
-                                                    placeholder="Masukkan kata sandi"
-                                                    autoComplete="current-password"
-                                                    required
-                                                    className="pl-10 pr-10"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowPassword((prev) => !prev)}
-                                                    className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
-                                                    aria-label="Tampilkan atau sembunyikan kata sandi"
-                                                >
-                                                    {showPassword ? (
-                                                        <EyeOff className="size-4" />
-                                                    ) : (
-                                                        <Eye className="size-4" />
-                                                    )}
-                                                </button>
+                                            <div>
+                                                <div className="relative">
+                                                    <Lock className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
+                                                    <Input
+                                                        name="password"
+                                                        type={showPassword ? 'text' : 'password'}
+                                                        placeholder="Masukkan kata sandi"
+                                                        value={loginForm.password}
+                                                        onChange={(e) => {
+                                                            setLoginForm((prev) => ({ ...prev, password: e.target.value }));
+                                                            setLoginTouched((prev) => ({ ...prev, password: true }));
+                                                        }}
+                                                        onBlur={() => setLoginTouched((prev) => ({ ...prev, password: true }))}
+                                                        autoComplete="current-password"
+                                                        required
+                                                        className={`pl-10 pr-10 ${loginTouched.password && loginErrors.password ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowPassword((prev) => !prev)}
+                                                        className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                                                        aria-label="Tampilkan atau sembunyikan kata sandi"
+                                                    >
+                                                        {showPassword ? (
+                                                            <EyeOff className="size-4" />
+                                                        ) : (
+                                                            <Eye className="size-4" />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                                {loginTouched.password && loginErrors.password && (
+                                                    <p className="mt-1 text-xs font-medium text-destructive">{loginErrors.password}</p>
+                                                )}
                                             </div>
 
                                             <Button type="submit" size="lg" className="mt-1 w-full font-extrabold">
@@ -260,45 +311,72 @@ export function LoginPage({
                                     </TabsContent>
 
                                     <TabsContent value="register" className="mt-5">
-                                        <form method="POST" action="/register" className="flex flex-col gap-4">
+                                        <form method="POST" action="/register" onSubmit={handleRegisterSubmit} noValidate className="flex flex-col gap-4">
                                             <input type="hidden" name="_token" value={csrfToken} />
 
-                                            <div className="relative">
-                                                <User className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
-                                                <Input
-                                                    name="username"
-                                                    type="text"
-                                                    placeholder="Masukkan Username"
-                                                    defaultValue={oldInput.username || ''}
-                                                    autoComplete="username"
-                                                    required
-                                                    className="pl-10"
-                                                />
+                                            <div>
+                                                <div className="relative">
+                                                    <User className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
+                                                    <Input
+                                                        name="username"
+                                                        type="text"
+                                                        placeholder="Masukkan Username"
+                                                        value={registerForm.username}
+                                                        onChange={(e) => {
+                                                            setRegisterForm((prev) => ({ ...prev, username: e.target.value }));
+                                                            setRegisterTouched((prev) => ({ ...prev, username: true }));
+                                                        }}
+                                                        onBlur={() => setRegisterTouched((prev) => ({ ...prev, username: true }))}
+                                                        autoComplete="username"
+                                                        required
+                                                        className={`pl-10 ${registerTouched.username && registerErrors.username ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                                                    />
+                                                </div>
+                                                {registerTouched.username && registerErrors.username && (
+                                                    <p className="mt-1 text-xs font-medium text-destructive">{registerErrors.username}</p>
+                                                )}
                                             </div>
 
-                                            <div className="relative">
-                                                <Phone className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
-                                                <Input
-                                                    name="phone"
-                                                    type="tel"
-                                                    placeholder="Masukkan No Handphone"
-                                                    defaultValue={oldInput.phone || ''}
-                                                    autoComplete="tel"
-                                                    required
-                                                    className="pl-10"
-                                                />
+                                            <div>
+                                                <div className="relative">
+                                                    <Phone className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
+                                                    <Input
+                                                        name="phone"
+                                                        type="tel"
+                                                        placeholder="Masukkan No Handphone"
+                                                        value={registerForm.phone}
+                                                        onChange={(e) => {
+                                                            setRegisterForm((prev) => ({ ...prev, phone: e.target.value }));
+                                                            setRegisterTouched((prev) => ({ ...prev, phone: true }));
+                                                        }}
+                                                        onBlur={() => setRegisterTouched((prev) => ({ ...prev, phone: true }))}
+                                                        autoComplete="tel"
+                                                        required
+                                                        className={`pl-10 ${registerTouched.phone && registerErrors.phone ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                                                    />
+                                                </div>
+                                                {registerTouched.phone && registerErrors.phone && (
+                                                    <p className="mt-1 text-xs font-medium text-destructive">{registerErrors.phone}</p>
+                                                )}
                                             </div>
 
-                                            <div className="relative">
-                                                <Lock className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
-                                                <Input
-                                                    name="password"
-                                                    type={showPassword ? 'text' : 'password'}
-                                                    placeholder="Masukkan kata sandi"
-                                                    autoComplete="new-password"
-                                                    required
-                                                    className="pl-10 pr-10"
-                                                />
+                                            <div>
+                                                <div className="relative">
+                                                    <Lock className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary" />
+                                                    <Input
+                                                        name="password"
+                                                        type={showPassword ? 'text' : 'password'}
+                                                        placeholder="Masukkan kata sandi"
+                                                        value={registerForm.password}
+                                                        onChange={(e) => {
+                                                            setRegisterForm((prev) => ({ ...prev, password: e.target.value }));
+                                                            setRegisterTouched((prev) => ({ ...prev, password: true }));
+                                                        }}
+                                                        onBlur={() => setRegisterTouched((prev) => ({ ...prev, password: true }))}
+                                                        autoComplete="new-password"
+                                                        required
+                                                        className={`pl-10 pr-10 ${registerTouched.password && registerErrors.password ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                                                    />
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowPassword((prev) => !prev)}
@@ -311,6 +389,10 @@ export function LoginPage({
                                                         <Eye className="size-4" />
                                                     )}
                                                 </button>
+                                                </div>
+                                                {registerTouched.password && registerErrors.password && (
+                                                    <p className="mt-1 text-xs font-medium text-destructive">{registerErrors.password}</p>
+                                                )}
                                             </div>
 
                                             <Button type="submit" size="lg" className="mt-1 w-full font-extrabold">

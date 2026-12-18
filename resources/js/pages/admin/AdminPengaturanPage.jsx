@@ -6,8 +6,17 @@ import {
     Info,
     CheckSquare,
     Square,
+    Eye,
+    EyeOff,
 } from 'lucide-react';
 import { AdminLayout } from '@/components/AdminLayout';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -95,10 +104,16 @@ export function AdminPengaturanPage({
         setSelectedStudentIds([]);
     };
 
+    const [showProfilePassword, setShowProfilePassword] = useState(false);
+
+    const activeTab = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('tab') || 'tagihan'
+        : 'tagihan';
+
     return (
         <AdminLayout
             currentPage="admin.pengaturan"
-            pageTitle="Penetapan Tagihan"
+            pageTitle={activeTab === 'profile' ? 'Profile Admin' : activeTab === 'setting' ? 'Pengaturan Sekolah' : 'Penetapan Tagihan'}
             user={user}
             setting={setting}
             success={success}
@@ -106,7 +121,56 @@ export function AdminPengaturanPage({
             csrfToken={csrfToken}
         >
             <div className="space-y-6">
-                {/* Penetapan Tagihan SPP & LKS */}
+                {activeTab === 'profile' && (
+                    <Card className="border-black/5 shadow-sm">
+                        <CardHeader>
+                            <CardTitle className="text-base font-extrabold">Profile Administrator</CardTitle>
+                            <CardDescription>Ubah nama, username, email, dan kata sandi akun administrator.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <form method="POST" action="/admin/akun" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <input type="hidden" name="_token" value={csrfToken} />
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-muted-foreground">Nama Admin</label>
+                                    <Input name="name" defaultValue={user?.name || 'Administrator'} required />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-muted-foreground">Username Admin</label>
+                                    <Input name="username" defaultValue={user?.username || 'admin'} required />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-muted-foreground">Email Admin</label>
+                                    <Input type="email" name="email" defaultValue={user?.email || 'tu@minurulfalah.sch.id'} required />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-muted-foreground">Password Baru (Opsional)</label>
+                                    <div className="relative">
+                                        <Input
+                                            type={showProfilePassword ? 'text' : 'password'}
+                                            name="password_baru"
+                                            placeholder="Kosongkan jika tidak diubah"
+                                            className="pr-10"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowProfilePassword((prev) => !prev)}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                        >
+                                            {showProfilePassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <Button type="submit" className="rounded-xl">
+                                        Simpan Profile
+                                    </Button>
+                                </div>
+                            </form>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {activeTab === 'tagihan' && (
                 <Card className="border-black/5 shadow-sm">
                     <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -138,38 +202,43 @@ export function AdminPengaturanPage({
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                 <div className="space-y-1.5">
                                     <label htmlFor="category_id">Jenis Tagihan</label>
-                                    <select
-                                        id="category_id"
-                                        name="category_id"
-                                        value={categoryId}
-                                        onChange={(e) => handleCategoryChange(e.target.value)}
-                                        className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                                        required
+                                    <input type="hidden" name="category_id" value={String(categoryId || '')} />
+                                    <Select
+                                        value={String(categoryId || '')}
+                                        onValueChange={(v) => handleCategoryChange(v)}
                                     >
-                                        {categories.map((c) => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        <SelectTrigger id="category_id" className="h-10 w-full rounded-xl">
+                                            <SelectValue placeholder="Pilih Jenis Tagihan" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {categories.map((c) => (
+                                                <SelectItem key={c.id} value={String(c.id)}>
+                                                    {c.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
 
                                 <div className="space-y-1.5">
                                     <label htmlFor="month">Bulan / Periode Tagihan</label>
-                                    <select
-                                        id="month"
-                                        name="month"
-                                        value={month}
-                                        onChange={(e) => setMonth(e.target.value)}
-                                        className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                                    <input type="hidden" name="month" value={month ? String(month) : ''} />
+                                    <Select
+                                        value={month ? String(month) : 'none'}
+                                        onValueChange={(v) => setMonth(v === 'none' ? '' : v)}
                                     >
-                                        <option value="">-- Sekali / Tanpa Bulan --</option>
-                                        {MONTHS.map((m) => (
-                                            <option key={m.value} value={m.value}>
-                                                {m.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        <SelectTrigger id="month" className="h-10 w-full rounded-xl">
+                                            <SelectValue placeholder="-- Sekali / Tanpa Bulan --" />
+                                        </SelectTrigger>
+                                        <SelectContent className="max-h-64">
+                                            <SelectItem value="none">-- Sekali / Tanpa Bulan --</SelectItem>
+                                            {MONTHS.map((m) => (
+                                                <SelectItem key={m.value} value={String(m.value)}>
+                                                    {m.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
 
                                 <div className="space-y-1.5">
@@ -187,34 +256,37 @@ export function AdminPengaturanPage({
 
                                 <div className="space-y-1.5">
                                     <label htmlFor="target_type">Target Penerima Tagihan</label>
-                                    <select
-                                        id="target_type"
-                                        name="target_type"
-                                        value={targetType}
-                                        onChange={(e) => setTargetType(e.target.value)}
-                                        className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                                    >
-                                        <option value="class">Per Kelas Tertentu</option>
-                                        <option value="all">Semua Siswa</option>
-                                    </select>
+                                    <input type="hidden" name="target_type" value={targetType} />
+                                    <Select value={targetType} onValueChange={setTargetType}>
+                                        <SelectTrigger id="target_type" className="h-10 w-full rounded-xl">
+                                            <SelectValue placeholder="Pilih Target" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="class">Per Kelas Tertentu</SelectItem>
+                                            <SelectItem value="all">Semua Siswa</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
 
                                 {targetType === 'class' && (
                                     <div className="space-y-1.5">
                                         <label htmlFor="class_id">Pilih Kelas</label>
-                                        <select
-                                            id="class_id"
-                                            name="class_id"
-                                            value={selectedClassId}
-                                            onChange={(e) => handleClassChange(e.target.value)}
-                                            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                                        <input type="hidden" name="class_id" value={String(selectedClassId || '')} />
+                                        <Select
+                                            value={String(selectedClassId || '')}
+                                            onValueChange={(v) => handleClassChange(v)}
                                         >
-                                            {classes.map((c) => (
-                                                <option key={c.id} value={c.id}>
-                                                    Kelas {c.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            <SelectTrigger id="class_id" className="h-10 w-full rounded-xl">
+                                                <SelectValue placeholder="Pilih Kelas" />
+                                            </SelectTrigger>
+                                            <SelectContent className="max-h-64">
+                                                {classes.map((c) => (
+                                                    <SelectItem key={c.id} value={String(c.id)}>
+                                                        {String(c.name).toLowerCase().startsWith('kelas') ? c.name : `Kelas ${c.name}`}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 )}
 
@@ -330,7 +402,10 @@ export function AdminPengaturanPage({
                         </form>
                     </CardContent>
                 </Card>
+                )}
 
+                {activeTab === 'setting' && (
+                <>
                 {/* Pengaturan Sekolah & Nominal Default */}
                 <Card className="border-black/5 shadow-sm">
                     <CardHeader>
@@ -483,6 +558,8 @@ export function AdminPengaturanPage({
                         </form>
                     </CardContent>
                 </Card>
+                </>
+                )}
             </div>
         </AdminLayout>
     );

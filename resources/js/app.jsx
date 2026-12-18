@@ -1,5 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { MotionConfig } from 'framer-motion';
+import { toast } from 'sonner';
+import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { PembayaranPage } from '@/pages/PembayaranPage';
@@ -39,6 +43,19 @@ if (rootEl) {
 
     const PageComponent = PAGES[pageName];
     if (PageComponent) {
-        createRoot(rootEl).render(<PageComponent {...props} csrfToken={csrfToken} />);
+        if (props.success) {
+            setTimeout(() => toast.success(props.success), 100);
+        }
+        if (Array.isArray(props.errors) && props.errors.length > 0) {
+            setTimeout(() => toast.error(props.errors[0]), 100);
+        }
+        createRoot(rootEl).render(
+            <MotionConfig reducedMotion="user">
+                <TooltipProvider delayDuration={200}>
+                    <PageComponent {...props} csrfToken={csrfToken} />
+                    <Toaster richColors position="top-right" />
+                </TooltipProvider>
+            </MotionConfig>
+        );
     }
 }

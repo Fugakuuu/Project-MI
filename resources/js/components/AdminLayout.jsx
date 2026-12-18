@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { SPRING_SNAPPY } from '@/components/ui/motion';
 import {
     Home,
     Users,
@@ -8,6 +10,7 @@ import {
     BarChart3,
     FileSpreadsheet,
     ClipboardList,
+    FileText,
     Settings,
     ChevronDown,
     ChevronRight,
@@ -22,14 +25,15 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 
 function AdminSidebarContent({ currentPage, user, csrfToken, onNavigate }) {
-    const isLaporanActive = currentPage === 'admin.laporan-keuangan' || currentPage === 'admin.laporan-rekap';
-    const [laporanOpen, setLaporanOpen] = useState(isLaporanActive);
+    const [profileOpen, setProfileOpen] = useState(false);
 
     const navItems = [
         { key: 'admin.beranda', label: 'Beranda', href: '/admin', icon: Home },
         { key: 'admin.siswa', label: 'Data Siswa', href: '/admin/siswa', icon: Users },
+        { key: 'admin.pengaturan', label: 'Penetapan Tagihan', href: '/admin/pengaturan', icon: FileText },
         { key: 'admin.pembayaran', label: 'Pembayaran', href: '/admin/pembayaran', icon: CreditCard },
         { key: 'admin.riwayat', label: 'Riwayat Transaksi', href: '/admin/riwayat', icon: History },
+        { key: 'admin.laporan-rekap', label: 'Laporan', href: '/admin/laporan/rekap', icon: BarChart3 },
     ];
 
     return (
@@ -68,117 +72,91 @@ function AdminSidebarContent({ currentPage, user, csrfToken, onNavigate }) {
                                 href={item.href}
                                 onClick={onNavigate}
                                 className={cn(
-                                    'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors',
+                                    'relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors',
                                     active
-                                        ? 'bg-[#E8F5E9] text-primary'
+                                        ? 'text-primary'
                                         : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                                 )}
                             >
-                                <Icon className={cn('size-4 shrink-0', active && 'text-primary')} />
-                                <span>{item.label}</span>
+                                {active && (
+                                    <motion.span
+                                        layoutId="admin-nav-active-pill"
+                                        transition={SPRING_SNAPPY}
+                                        className="absolute inset-0 rounded-xl bg-[#E8F5E9]"
+                                    />
+                                )}
+                                <Icon className={cn('relative z-10 size-4 shrink-0', active && 'text-primary')} />
+                                <span className="relative z-10">{item.label}</span>
                             </a>
                         );
                     })}
 
-                    {/* Laporan Dropdown */}
-                    <div>
-                        <button
-                            type="button"
-                            onClick={() => setLaporanOpen((prev) => !prev)}
-                            className={cn(
-                                'flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors',
-                                isLaporanActive
-                                    ? 'bg-[#E8F5E9] text-primary'
-                                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                            )}
-                        >
-                            <span className="flex items-center gap-3">
-                                <BarChart3 className="size-4 shrink-0" />
-                                <span>Laporan</span>
-                            </span>
-                            {laporanOpen ? (
-                                <ChevronDown className="size-4" />
-                            ) : (
-                                <ChevronRight className="size-4" />
-                            )}
-                        </button>
-
-                        {laporanOpen && (
-                            <div className="mt-1 flex flex-col gap-1 pl-5">
-                                <a
-                                    href="/admin/laporan/keuangan"
-                                    onClick={onNavigate}
-                                    className={cn(
-                                        'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors',
-                                        currentPage === 'admin.laporan-keuangan'
-                                            ? 'bg-[#E8F5E9] text-primary'
-                                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                                    )}
-                                >
-                                    <FileSpreadsheet className="size-3.5 shrink-0" />
-                                    <span>Laporan Keuangan</span>
-                                </a>
-                                <a
-                                    href="/admin/laporan/rekap"
-                                    onClick={onNavigate}
-                                    className={cn(
-                                        'flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors',
-                                        currentPage === 'admin.laporan-rekap'
-                                            ? 'bg-[#E8F5E9] text-primary'
-                                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                                    )}
-                                >
-                                    <ClipboardList className="size-3.5 shrink-0" />
-                                    <span>Rekap Pembayaran</span>
-                                </a>
-                            </div>
-                        )}
-                    </div>
-
-                    <a
-                        href="/admin/pengaturan"
-                        onClick={onNavigate}
-                        className={cn(
-                            'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors',
-                            currentPage === 'admin.pengaturan'
-                                ? 'bg-[#E8F5E9] text-primary'
-                                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-                        )}
-                    >
-                        <Settings className="size-4 shrink-0" />
-                        <span>Penetapan Tagihan</span>
-                    </a>
                 </nav>
             </div>
 
-            <div className="relative z-10 flex items-center justify-between gap-2 border-t border-black/5 p-4">
-                <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-primary shadow-sm">
-                        <User className="size-4" />
-                    </div>
-                    <div className="min-w-0">
-                        <p className="truncate text-xs font-extrabold text-foreground">
-                            Administrator
-                        </p>
-                        <p className="truncate text-[11px] font-medium text-muted-foreground">
-                            {user?.email || 'tu@minurulfalah.sch.id'}
-                        </p>
-                    </div>
-                </div>
-
-                <form method="POST" action="/logout">
-                    <input type="hidden" name="_token" value={csrfToken} />
-                    <Button
-                        type="submit"
-                        variant="ghost"
-                        size="icon"
-                        title="Keluar"
-                        className="text-muted-foreground hover:bg-red-50 hover:text-red-600"
+            <div className="relative z-10 border-t border-black/5 p-4">
+                <AnimatePresence>
+                    {profileOpen && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                            transition={SPRING_SNAPPY}
+                            className="mb-2 flex flex-col gap-1 rounded-xl border bg-white p-1.5 shadow-md"
+                        >
+                            <a
+                                href="/admin/pengaturan?tab=profile"
+                                onClick={onNavigate}
+                                className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-foreground hover:bg-muted/60"
+                            >
+                                <User className="size-3.5 text-primary" />
+                                <span>Profile</span>
+                            </a>
+                            <a
+                                href="/admin/pengaturan?tab=setting"
+                                onClick={onNavigate}
+                                className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-foreground hover:bg-muted/60"
+                            >
+                                <Settings className="size-3.5 text-primary" />
+                                <span>Setting</span>
+                            </a>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+                <div className="flex items-center justify-between gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setProfileOpen((prev) => !prev)}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 text-left transition-colors hover:bg-muted/50"
                     >
-                        <LogOut className="size-4" />
-                        <span className="sr-only">Keluar</span>
-                    </Button>
-                </form>
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-primary shadow-sm">
+                            <User className="size-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-extrabold text-foreground">
+                                Administrator
+                            </p>
+                            <p className="truncate text-[11px] font-medium text-muted-foreground">
+                                {user?.email || 'tu@minurulfalah.sch.id'}
+                            </p>
+                        </div>
+                        <ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', profileOpen && 'rotate-180')} />
+                    </button>
+
+                    <form method="POST" action="/logout">
+                        <input type="hidden" name="_token" value={csrfToken} />
+                        <Button
+                            type="submit"
+                            variant="ghost"
+                            size="icon"
+                            title="Keluar"
+                            className="text-muted-foreground hover:bg-red-50 hover:text-red-600"
+                        >
+                            <LogOut className="size-4" />
+                            <span className="sr-only">Keluar</span>
+                        </Button>
+                    </form>
+                </div>
             </div>
         </div>
     );

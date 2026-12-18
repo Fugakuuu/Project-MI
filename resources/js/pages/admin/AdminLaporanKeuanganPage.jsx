@@ -1,4 +1,6 @@
 import React from 'react';
+import { motion } from 'framer-motion';
+import { RollingNumber, SPRING_SMOOTH, StaggerContainer, StaggerItem } from '@/components/ui/motion';
 import { Download } from 'lucide-react';
 import { AdminLayout } from '@/components/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,36 +74,42 @@ export function AdminLaporanKeuanganPage({
             </div>
 
             {/* 3 KPI Cards */}
-            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Card>
-                    <CardContent className="p-5">
-                        <p className="text-xs font-bold text-muted-foreground">
-                            Total Pemasukan {year}
-                        </p>
-                        <p className="mt-2 text-2xl font-extrabold text-primary">
-                            {formatRupiah(kpi.total_pemasukan)}
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-5">
-                        <p className="text-xs font-bold text-muted-foreground">
-                            Rata-rata / Bulan Aktif
-                        </p>
-                        <p className="mt-2 text-2xl font-extrabold text-foreground">
-                            {formatRupiah(kpi.rata_rata)}
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="p-5">
-                        <p className="text-xs font-bold text-muted-foreground">Bulan Terbaik</p>
-                        <p className="mt-2 text-xl font-extrabold text-foreground">
-                            {kpi.bulan_terbaik || '-'}
-                        </p>
-                    </CardContent>
-                </Card>
-            </div>
+            <StaggerContainer className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <StaggerItem>
+                    <Card>
+                        <CardContent className="p-5">
+                            <p className="text-xs font-bold text-muted-foreground">
+                                Total Pemasukan {year}
+                            </p>
+                            <p className="mt-2 text-2xl font-extrabold text-primary">
+                                <RollingNumber value={kpi.total_pemasukan} formatter={formatRupiah} />
+                            </p>
+                        </CardContent>
+                    </Card>
+                </StaggerItem>
+                <StaggerItem>
+                    <Card>
+                        <CardContent className="p-5">
+                            <p className="text-xs font-bold text-muted-foreground">
+                                Rata-rata / Bulan Aktif
+                            </p>
+                            <p className="mt-2 text-2xl font-extrabold text-foreground">
+                                <RollingNumber value={kpi.rata_rata} formatter={formatRupiah} />
+                            </p>
+                        </CardContent>
+                    </Card>
+                </StaggerItem>
+                <StaggerItem>
+                    <Card>
+                        <CardContent className="p-5">
+                            <p className="text-xs font-bold text-muted-foreground">Bulan Terbaik</p>
+                            <p className="mt-2 text-xl font-extrabold text-foreground">
+                                {kpi.bulan_terbaik || '-'}
+                            </p>
+                        </CardContent>
+                    </Card>
+                </StaggerItem>
+            </StaggerContainer>
 
             {/* Charts */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -126,9 +134,11 @@ export function AdminLaporanKeuanganPage({
                                         title={`${d.month}: ${formatRupiah(d.total)}`}
                                     >
                                         <div className="flex h-44 w-full items-end justify-center">
-                                            <div
-                                                className="w-full max-w-[30px] rounded-t-md bg-primary transition-all"
-                                                style={{ height: `${heightPct}%` }}
+                                            <motion.div
+                                                initial={{ height: 0 }}
+                                                animate={{ height: `${heightPct}%` }}
+                                                transition={SPRING_SMOOTH}
+                                                className="w-full max-w-[30px] rounded-t-md bg-primary"
                                             />
                                         </div>
                                         <span className="text-[11px] font-bold text-muted-foreground">

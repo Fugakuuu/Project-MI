@@ -1,5 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Plus,
     Search,
     Pencil,
@@ -172,8 +179,7 @@ export function AdminSiswaPage({
                                 className="rounded-xl"
                                 onClick={() => setClassModalOpen(true)}
                             >
-                                <Plus className="mr-1.5 size-4" />
-                                Tambah Kelas
+                                Reset
                             </Button>
                         </div>
                     </CardHeader>
@@ -247,17 +253,18 @@ export function AdminSiswaPage({
                                     className="rounded-xl pl-9"
                                 />
                             </div>
-                            <select
-                                value={selectedStatus}
-                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                className="h-10 rounded-xl border border-input bg-background px-3 text-sm font-medium"
-                            >
-                                <option value="">Semua Status</option>
-                                <option value="paid">Lunas</option>
-                                <option value="free">Bebas Bayar (Yatim)</option>
-                                <option value="partial">Sebagian</option>
-                                <option value="unpaid">Belum Bayar</option>
-                            </select>
+                            <Select value={selectedStatus || 'all'} onValueChange={(v) => setSelectedStatus(v === 'all' ? '' : v)}>
+                                <SelectTrigger className="h-10 w-full min-w-[165px] rounded-xl sm:w-[180px]">
+                                    <SelectValue placeholder="Semua Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Semua Status</SelectItem>
+                                    <SelectItem value="paid">Lunas</SelectItem>
+                                    <SelectItem value="free">Bebas Bayar (Yatim)</SelectItem>
+                                    <SelectItem value="partial">Sebagian</SelectItem>
+                                    <SelectItem value="unpaid">Belum Bayar</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div className="overflow-x-auto">
@@ -283,11 +290,11 @@ export function AdminSiswaPage({
                                     ) : (
                                         filteredStudents.map((s) => (
                                             <TableRow key={s.id}>
-                                                <TableCell className="font-mono text-xs font-semibold">
+                                                <TableCell className="font-mono text-sm font-bold text-foreground">
                                                     {s.nis || s.nisn}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <div className="font-bold text-foreground">{s.name}</div>
+                                                    <div className="font-bold uppercase text-foreground">{s.name}</div>
                                                     {s.is_yatim && (
                                                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700">
                                                             <HeartHandshake className="size-3" />
@@ -374,37 +381,42 @@ export function AdminSiswaPage({
                         </div>
                         <div className="space-y-1.5">
                             <label htmlFor="class_id">Kelas</label>
-                            <select
-                                id="class_id"
-                                name="class_id"
-                                value={formData.class_id}
-                                onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
-                                required
-                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            <input type="hidden" name="class_id" value={String(formData.class_id || '')} />
+                            <Select
+                                value={String(formData.class_id || '')}
+                                onValueChange={(v) => setFormData({ ...formData, class_id: v })}
                             >
-                                {classes.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                        {c.name}
-                                    </option>
-                                ))}
-                            </select>
+                                <SelectTrigger id="class_id" className="h-10 w-full rounded-md">
+                                    <SelectValue placeholder="Pilih Kelas" />
+                                </SelectTrigger>
+                                <SelectContent className="max-h-64">
+                                    {classes.map((c) => (
+                                        <SelectItem key={c.id} value={String(c.id)}>
+                                            {c.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                         <div className="space-y-1.5">
                             <label htmlFor="parent_user_id">Wali Murid (Opsional)</label>
-                            <select
-                                id="parent_user_id"
-                                name="parent_user_id"
-                                value={formData.parent_user_id}
-                                onChange={(e) => setFormData({ ...formData, parent_user_id: e.target.value })}
-                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            <input type="hidden" name="parent_user_id" value={formData.parent_user_id ? String(formData.parent_user_id) : ''} />
+                            <Select
+                                value={formData.parent_user_id ? String(formData.parent_user_id) : 'none'}
+                                onValueChange={(v) => setFormData({ ...formData, parent_user_id: v === 'none' ? '' : v })}
                             >
-                                <option value="">-- Belum Ditautkan --</option>
-                                {parents.map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.name} ({p.username})
-                                    </option>
-                                ))}
-                            </select>
+                                <SelectTrigger id="parent_user_id" className="h-10 w-full rounded-md">
+                                    <SelectValue placeholder="-- Belum Ditautkan --" />
+                                </SelectTrigger>
+                                <SelectContent className="max-h-64">
+                                    <SelectItem value="none">-- Belum Ditautkan --</SelectItem>
+                                    {parents.map((p) => (
+                                        <SelectItem key={p.id} value={String(p.id)}>
+                                            {p.name} ({p.username})
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                         <div className="flex items-center gap-2">
                             <input
@@ -440,26 +452,59 @@ export function AdminSiswaPage({
                 </DialogContent>
             </Dialog>
 
-            {/* Modal Tambah Kelas */}
+            {/* Modal Reset Data Kelas / Tahun Ajaran */}
             <Dialog open={classModalOpen} onOpenChange={setClassModalOpen}>
-                <DialogContent className="sm:max-w-sm">
+                <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Tambah Kelas Baru</DialogTitle>
-                        <DialogDescription>Masukkan nama kelas, misalnya 1 A atau 2 B.</DialogDescription>
+                        <DialogTitle>Reset Data Kelas</DialogTitle>
+                        <DialogDescription>
+                            Pilih tindakan untuk mengelola data kelas per tahun ajaran.
+                        </DialogDescription>
                     </DialogHeader>
-                    <form method="POST" action="/admin/kelas" className="space-y-4">
-                        <input type="hidden" name="_token" value={csrfToken} />
-                        <div className="space-y-1.5">
-                            <label htmlFor="class_name">Nama Kelas</label>
-                            <Input id="class_name" name="name" required placeholder="Contoh: 1 B" />
-                        </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setClassModalOpen(false)}>
-                                Batal
+                    <div className="space-y-4">
+                        <form method="POST" action="/admin/siswa/reset" className="rounded-xl border border-red-200 bg-red-50/50 p-4">
+                            <input type="hidden" name="_token" value={csrfToken} />
+                            <p className="text-sm font-extrabold text-red-900">Hapus Data</p>
+                            <p className="mt-1 text-xs text-red-700">
+                                Menghapus seluruh data siswa untuk memulai tahun ajaran baru.
+                            </p>
+                            <Button
+                                type="submit"
+                                variant="destructive"
+                                size="sm"
+                                className="mt-3"
+                                onClick={(e) => {
+                                    if (!window.confirm('Yakin ingin menghapus semua data siswa?')) {
+                                        e.preventDefault();
+                                    }
+                                }}
+                            >
+                                Hapus Data Siswa
                             </Button>
-                            <Button type="submit">Simpan Kelas</Button>
-                        </DialogFooter>
-                    </form>
+                        </form>
+
+                        <form
+                            method="POST"
+                            action="/admin/siswa/import"
+                            encType="multipart/form-data"
+                            className="space-y-3 rounded-xl border bg-secondary/30 p-4"
+                        >
+                            <input type="hidden" name="_token" value={csrfToken} />
+                            <div>
+                                <p className="text-sm font-extrabold text-foreground">Import Data</p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    Upload data kelas per tahun ajaran (format XLSX atau CSV).
+                                </p>
+                            </div>
+                            <Input type="file" name="file" accept=".xlsx,.csv,.txt" required />
+                            <DialogFooter className="pt-2">
+                                <Button type="button" variant="outline" onClick={() => setClassModalOpen(false)}>
+                                    Batal
+                                </Button>
+                                <Button type="submit">Import Data</Button>
+                            </DialogFooter>
+                        </form>
+                    </div>
                 </DialogContent>
             </Dialog>
 
