@@ -17,6 +17,7 @@ import {
     Menu,
     LogOut,
     User,
+    X,
 } from 'lucide-react';
 import { BrandEmblem } from '@/components/BrandEmblem';
 import { Button } from '@/components/ui/button';
