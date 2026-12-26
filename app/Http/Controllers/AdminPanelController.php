@@ -989,14 +989,8 @@ class AdminPanelController extends Controller
                 continue;
             }
 
-            $nisnVal = $colNisn !== null ? trim((string) ($row[$colNisn] ?? '')) : '';
-            $nisVal = trim((string) ($row[$colNis] ?? ''));
-            $nis = ($nisnVal !== '' && $nisnVal !== '-' && $nisnVal !== '0') ? $nisnVal : $nisVal;
-
-            if ($nis === '' || $nis === '-' || $nis === '0') {
-                // Jika NIS & NISN sama-sama kosong/0, buat kode unik sementara dari nama+kelas
-                $nis = 'TMP-' . substr(md5($nama . $namaKelas), 0, 10);
-            }
+            $nisnVal = $colNisn !== null ? trim((string) ($row[$colNisn] ?? '')) : trim((string) ($row[$colNis] ?? ''));
+            $nisn = ($nisnVal !== '' && $nisnVal !== '-' && $nisnVal !== '0') ? $nisnVal : null;
 
             $keyKelas = strtoupper(str_replace(' ', '', $namaKelas));
             $kelasId = $kelasMap->get($keyKelas);
@@ -1004,14 +998,24 @@ class AdminPanelController extends Controller
                 continue;
             }
 
-            Siswa::updateOrCreate(
-                ['nisn' => $nis],
-                [
-                    'nama' => $nama,
-                    'kelas_id' => $kelasId,
-                    'status_yatim' => false,
-                ]
-            );
+            if ($nisn !== null) {
+                Siswa::updateOrCreate(
+                    ['nisn' => $nisn],
+                    [
+                        'nama' => $nama,
+                        'kelas_id' => $kelasId,
+                        'status_yatim' => false,
+                    ]
+                );
+            } else {
+                Siswa::updateOrCreate(
+                    ['nama' => $nama, 'kelas_id' => $kelasId],
+                    [
+                        'nisn' => null,
+                        'status_yatim' => false,
+                    ]
+                );
+            }
             $imported++;
         }
 
