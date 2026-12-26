@@ -56,6 +56,7 @@ export function AdminSiswaPage({
     const [selectedClassId, setSelectedClassId] = useState(filters.kelas ? String(filters.kelas) : '');
     const [selectedStatus, setSelectedStatus] = useState(filters.status || '');
     const [showResetDialog, setShowResetDialog] = useState(false);
+    const [showImportDialog, setShowImportDialog] = useState(false);
 
     const [studentModalOpen, setStudentModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState(null);
@@ -238,10 +239,20 @@ export function AdminSiswaPage({
                                 Kelola data siswa, status yatim (Bebas Bayar), dan wali murid.
                             </CardDescription>
                         </div>
-                        <Button type="button" className="w-fit rounded-xl" onClick={openAddStudent}>
-                            <Plus className="mr-1.5 size-4" />
-                            Tambah Siswa
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="w-fit rounded-xl"
+                                onClick={() => setShowImportDialog(true)}
+                            >
+                                Import Excel/CSV
+                            </Button>
+                            <Button type="button" className="w-fit rounded-xl" onClick={openAddStudent}>
+                                <Plus className="mr-1.5 size-4" />
+                                Tambah Siswa
+                            </Button>
+                        </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -479,29 +490,34 @@ export function AdminSiswaPage({
                                 Hapus Data Siswa
                             </Button>
                         </form>
-
-                        <form
-                            method="POST"
-                            action="/admin/siswa/import"
-                            encType="multipart/form-data"
-                            className="space-y-3 rounded-xl border bg-secondary/30 p-4"
-                        >
-                            <input type="hidden" name="_token" value={csrfToken} />
-                            <div>
-                                <p className="text-sm font-extrabold text-foreground">Import Data</p>
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                    Upload data kelas per tahun ajaran (format XLSX atau CSV).
-                                </p>
-                            </div>
-                            <Input type="file" name="file" accept=".xlsx,.csv,.txt" required />
-                            <DialogFooter className="pt-2">
-                                <Button type="button" variant="outline" onClick={() => setClassModalOpen(false)}>
-                                    Batal
-                                </Button>
-                                <Button type="submit">Import Data</Button>
-                            </DialogFooter>
-                        </form>
                     </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* Modal Import Siswa */}
+            <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+                <DialogContent className="rounded-2xl sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Import Data Siswa</DialogTitle>
+                        <DialogDescription>
+                            Upload file XLSX atau CSV dengan urutan kolom: <strong>NISN</strong>, <strong>Nama Siswa</strong>, <strong>Kelas</strong>.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        method="POST"
+                        action="/admin/siswa/import"
+                        encType="multipart/form-data"
+                        className="space-y-4"
+                    >
+                        <input type="hidden" name="_token" value={csrfToken} />
+                        <Input type="file" name="file" accept=".xlsx,.csv,.txt" required />
+                        <DialogFooter className="gap-2 sm:gap-0">
+                            <Button type="button" variant="outline" onClick={() => setShowImportDialog(false)}>
+                                Batal
+                            </Button>
+                            <Button type="submit">Import Data</Button>
+                        </DialogFooter>
+                    </form>
                 </DialogContent>
             </Dialog>
 

@@ -413,6 +413,7 @@ class AdminPanelController extends Controller
         $menungguVerifikasi = Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])
             ->where('status', 'pending')
             ->latest('tanggal_bayar')
+            ->latest('id')
             ->get()
             ->map(fn (Pembayaran $p) => [
                 'id' => $p->id,
@@ -429,6 +430,7 @@ class AdminPanelController extends Controller
 
         $semuaPembayaran = Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])
             ->latest('tanggal_bayar')
+            ->latest('id')
             ->limit(25)
             ->get()
             ->map(fn (Pembayaran $p) => [
@@ -533,7 +535,8 @@ class AdminPanelController extends Controller
     public function riwayat(Request $request): View|JsonResponse
     {
         $kueri = Pembayaran::with(['siswa.kelas', 'tagihan.kategori'])
-            ->latest('tanggal_bayar');
+            ->latest('tanggal_bayar')
+            ->latest('id');
 
         if ($cari = trim((string) $request->query('q', ''))) {
             $kueri->whereHas('siswa', function ($q) use ($cari) {
@@ -722,8 +725,6 @@ class AdminPanelController extends Controller
             'bank_name' => ['required', 'string', 'max:80'],
             'bank_account_no' => ['required', 'string', 'max:50'],
             'bank_account_name' => ['required', 'string', 'max:120'],
-            'default_spp' => ['required', 'numeric', 'min:0'],
-            'default_lks' => ['required', 'numeric', 'min:0'],
         ]);
 
         $data = [
@@ -732,8 +733,6 @@ class AdminPanelController extends Controller
             'nama_bank' => $tervalidasi['bank_name'],
             'no_rekening' => $tervalidasi['bank_account_no'],
             'atas_nama_rekening' => $tervalidasi['bank_account_name'],
-            'nominal_spp_default' => $tervalidasi['default_spp'],
-            'nominal_lks_default' => $tervalidasi['default_lks'],
         ];
 
         $pengaturan = PengaturanSekolah::saatIni();
@@ -928,50 +927,19 @@ class AdminPanelController extends Controller
         ]);
 
         $file = $request->file('file');
-        $ext = strtolower($file->getClientOriginalExtension());
         $rows = [];
 
-        if ($ext === 'xlsx') {
-            $zip = new \ZipArchive();
-            if ($zip->open($file->getRealPath()) === true) {
-                $sharedStrings = [];
-                if (($ssXml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
-                    $ss = simplexml_load_string($ssXml);
-                    if ($ss) {
-                        foreach ($ss->si as $si) {
-                            $sharedStrings[] = (string) ($si->t ?? '');
-                        }
-                    }
+        try {
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($file->getRealPath());
+            $sheet = $spreadsheet->getActiveSheet();
+            foreach ($sheet->toArray(null, true, true, false) as $rowData) {
+                $cleaned = array_map(fn ($v) => trim((string) ($v ?? '')), $rowData);
+                if (array_filter($cleaned, fn ($v) => $v !== '')) {
+                    $rows[] = $cleaned;
                 }
-                if (($sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml')) !== false) {
-                    $sheet = simplexml_load_string($sheetXml);
-                    if ($sheet && isset($sheet->sheetData->row)) {
-                        foreach ($sheet->sheetData->row as $row) {
-                            $rowData = [];
-                            foreach ($row->c as $c) {
-                                $val = (string) $c->v;
-                                if ((string) $c['t'] === 's' && isset($sharedStrings[(int) $val])) {
-                                    $val = $sharedStrings[(int) $val];
-                                }
-                                $rowData[] = trim($val);
-                            }
-                            if (array_filter($rowData)) {
-                                $rows[] = $rowData;
-                            }
-                        }
-                    }
-                }
-                $zip->close();
             }
-        } else {
-            if (($handle = fopen($file->getRealPath(), 'r')) !== false) {
-                while (($data = fgetcsv($handle, 1000, ',')) !== false) {
-                    if (array_filter($data)) {
-                        $rows[] = array_map('trim', $data);
-                    }
-                }
-                fclose($handle);
-            }
+        } catch (\Throwable $e) {
+            return back()->withErrors(['file' => 'Gagal membaca file. Pastikan format XLSX atau CSV valid.']);
         }
 
         if (count($rows) < 2) {
@@ -983,23 +951,22 @@ class AdminPanelController extends Controller
         $imported = 0;
 
         foreach ($rows as $row) {
-            $nis = $row[0] ?? '';
-            $nama = $row[1] ?? '';
-            $namaKelas = $row[2] ?? '';
+            $nis = trim((string) ($row[0] ?? ''));
+            $nama = trim((string) ($row[1] ?? ''));
+            $namaKelas = trim((string) ($row[2] ?? ''));
             if ($nis === '' || $nama === '') {
                 continue;
             }
 
-            $kelas = null;
-            if ($namaKelas !== '') {
-                $kelas = Kelas::firstOrCreate(['nama' => $namaKelas]);
-            }
+            $kelas = Kelas::firstOrCreate([
+                'nama' => $namaKelas !== '' ? $namaKelas : 'Belum Ditentukan',
+            ]);
 
             Siswa::updateOrCreate(
                 ['nisn' => $nis],
                 [
                     'nama' => $nama,
-                    'kelas_id' => $kelas?->id,
+                    'kelas_id' => $kelas->id,
                     'status_yatim' => false,
                 ]
             );
