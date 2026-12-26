@@ -500,9 +500,19 @@ export function AdminSiswaPage({
                     <DialogHeader>
                         <DialogTitle>Import Data Siswa</DialogTitle>
                         <DialogDescription>
-                            Upload file XLSX atau CSV dengan urutan kolom: <strong>NISN</strong>, <strong>Nama Siswa</strong>, <strong>Kelas</strong>.
+                            Upload file XLSX atau CSV dengan urutan kolom: <strong>NIS</strong>, <strong>NAMA SISWA</strong>, <strong>KELAS</strong>, <strong>STATUS YATIM</strong> (Ya/Tidak).
                         </DialogDescription>
                     </DialogHeader>
+                    <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs">
+                        <a
+                            href="/template-import-siswa.xlsx"
+                            download
+                            className="font-semibold text-primary underline hover:no-underline"
+                        >
+                            Download Template Excel (.xlsx)
+                        </a>{' '}
+                        <span className="text-muted-foreground">untuk format yang sudah rapi.</span>
+                    </div>
                     <form
                         method="POST"
                         action="/admin/siswa/import"

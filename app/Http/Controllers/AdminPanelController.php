@@ -952,6 +952,7 @@ class AdminPanelController extends Controller
         $colNisn = null;
         $colNama = 1;
         $colKelas = 2;
+        $colYatim = 3;
 
         foreach (array_slice($rows, 0, 10) as $idx => $r) {
             $upper = array_map(fn ($v) => strtoupper(trim((string) $v)), $r);
@@ -969,6 +970,11 @@ class AdminPanelController extends Controller
                 $foundNis = array_search('NIS', $upper, true);
                 $colNisn = $foundNisn !== false ? $foundNisn : null;
                 $colNis = $foundNis !== false ? $foundNis : ($foundNisn !== false ? $foundNisn : 0);
+                $foundYatim = array_search('STATUS YATIM', $upper, true);
+                if ($foundYatim === false) {
+                    $foundYatim = array_search('YATIM', $upper, true);
+                }
+                $colYatim = $foundYatim !== false ? $foundYatim : null;
                 break;
             }
         }
@@ -1000,13 +1006,16 @@ class AdminPanelController extends Controller
                 continue;
             }
 
+            $yatimRaw = $colYatim !== null ? strtolower(trim((string) ($row[$colYatim] ?? ''))) : '';
+            $isYatim = in_array($yatimRaw, ['ya', 'yes', '1', 'true', 'yatim', 'bebas bayar'], true);
+
             if ($nis !== null) {
                 Siswa::updateOrCreate(
                     ['nisn' => $nis],
                     [
                         'nama' => $nama,
                         'kelas_id' => $kelasId,
-                        'status_yatim' => false,
+                        'status_yatim' => $isYatim,
                     ]
                 );
             } else {
@@ -1014,7 +1023,7 @@ class AdminPanelController extends Controller
                     ['nama' => $nama, 'kelas_id' => $kelasId],
                     [
                         'nisn' => null,
-                        'status_yatim' => false,
+                        'status_yatim' => $isYatim,
                     ]
                 );
             }
