@@ -69,11 +69,11 @@ export function AdminPengaturanPage({
 
     const getDefaultAmountForCategory = (catId) => {
         const cat = categories.find((c) => String(c.id) === String(catId));
-        if (!cat) return setting.default_spp ?? 55000;
+        if (!cat) return 55000;
         if (cat.name.toLowerCase().includes('lks')) {
-            return setting.default_lks ?? 150000;
+            return 150000;
         }
-        return setting.default_spp ?? 55000;
+        return 55000;
     };
 
     const [amount, setAmount] = useState(String(getDefaultAmountForCategory(defaultCategory.id)));
@@ -483,30 +483,6 @@ export function AdminPengaturanPage({
                                         className="rounded-xl"
                                         required
                                     />
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-1.5">
-                                        <label htmlFor="default_spp">Default SPP (Rp)</label>
-                                        <Input
-                                            id="default_spp"
-                                            name="default_spp"
-                                            type="number"
-                                            defaultValue={setting.default_spp ?? 55000}
-                                            className="rounded-xl"
-                                            required
-                                        />
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <label htmlFor="default_lks">Default LKS (Rp)</label>
-                                        <Input
-                                            id="default_lks"
-                                            name="default_lks"
-                                            type="number"
-                                            defaultValue={setting.default_lks ?? 150000}
-                                            className="rounded-xl"
-                                            required
-                                        />
-                                    </div>
                                 </div>
                             </div>
                             <Button type="submit" variant="outline" className="rounded-xl">
