@@ -946,20 +946,56 @@ class AdminPanelController extends Controller
             return back()->withErrors(['file' => 'File kosong atau hanya berisi header.']);
         }
 
-        // Skip header row
-        array_shift($rows);
+        // Deteksi baris header (cari kolom NAMA / NAMA SISWA dan KELAS)
+        $headerIndex = null;
+        $colNis = 0;
+        $colNisn = null;
+        $colNama = 1;
+        $colKelas = 2;
+
+        foreach (array_slice($rows, 0, 10) as $idx => $r) {
+            $upper = array_map(fn ($v) => strtoupper(trim((string) $v)), $r);
+            $foundNama = array_search('NAMA SISWA', $upper, true);
+            if ($foundNama === false) {
+                $foundNama = array_search('NAMA', $upper, true);
+            }
+            $foundKelas = array_search('KELAS', $upper, true);
+
+            if ($foundNama !== false && $foundKelas !== false) {
+                $headerIndex = $idx;
+                $colNama = $foundNama;
+                $colKelas = $foundKelas;
+                $foundNisn = array_search('NISN', $upper, true);
+                $foundNis = array_search('NIS', $upper, true);
+                $colNisn = $foundNisn !== false ? $foundNisn : null;
+                $colNis = $foundNis !== false ? $foundNis : ($foundNisn !== false ? $foundNisn : 0);
+                break;
+            }
+        }
+
+        $dataRows = $headerIndex !== null ? array_slice($rows, $headerIndex + 1) : array_slice($rows, 1);
         $imported = 0;
 
         $kelasMap = Kelas::all()->mapWithKeys(function ($k) {
             return [strtoupper(str_replace(' ', '', $k->nama)) => $k->id];
         });
 
-        foreach ($rows as $row) {
-            $nis = trim((string) ($row[0] ?? ''));
-            $nama = trim((string) ($row[1] ?? ''));
-            $namaKelas = trim((string) ($row[2] ?? ''));
-            if ($nis === '' || $nama === '' || $namaKelas === '') {
+        foreach ($dataRows as $row) {
+            $nama = trim((string) ($row[$colNama] ?? ''));
+            $namaKelas = trim((string) ($row[$colKelas] ?? ''));
+
+            // Lewati baris sub-header (misal URUT / AYAH / IBU) atau baris kosong
+            if ($nama === '' || $namaKelas === '' || strtoupper($nama) === 'NAMA SISWA') {
                 continue;
+            }
+
+            $nisnVal = $colNisn !== null ? trim((string) ($row[$colNisn] ?? '')) : '';
+            $nisVal = trim((string) ($row[$colNis] ?? ''));
+            $nis = ($nisnVal !== '' && $nisnVal !== '-' && $nisnVal !== '0') ? $nisnVal : $nisVal;
+
+            if ($nis === '' || $nis === '-' || $nis === '0') {
+                // Jika NIS & NISN sama-sama kosong/0, buat kode unik sementara dari nama+kelas
+                $nis = 'TMP-' . substr(md5($nama . $namaKelas), 0, 10);
             }
 
             $keyKelas = strtoupper(str_replace(' ', '', $namaKelas));
