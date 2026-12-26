@@ -989,8 +989,10 @@ class AdminPanelController extends Controller
                 continue;
             }
 
-            $nisnVal = $colNisn !== null ? trim((string) ($row[$colNisn] ?? '')) : trim((string) ($row[$colNis] ?? ''));
-            $nisn = ($nisnVal !== '' && $nisnVal !== '-' && $nisnVal !== '0') ? $nisnVal : null;
+            $nisnVal = $colNisn !== null ? trim((string) ($row[$colNisn] ?? '')) : '';
+            $nisVal = trim((string) ($row[$colNis] ?? ''));
+            $rawNis = ($nisVal !== '' && $nisVal !== '-' && $nisVal !== '0') ? $nisVal : $nisnVal;
+            $nis = ($rawNis !== '' && $rawNis !== '-' && $rawNis !== '0') ? $rawNis : null;
 
             $keyKelas = strtoupper(str_replace(' ', '', $namaKelas));
             $kelasId = $kelasMap->get($keyKelas);
@@ -998,9 +1000,9 @@ class AdminPanelController extends Controller
                 continue;
             }
 
-            if ($nisn !== null) {
+            if ($nis !== null) {
                 Siswa::updateOrCreate(
-                    ['nisn' => $nisn],
+                    ['nisn' => $nis],
                     [
                         'nama' => $nama,
                         'kelas_id' => $kelasId,
