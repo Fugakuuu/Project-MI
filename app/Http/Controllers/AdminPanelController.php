@@ -950,23 +950,29 @@ class AdminPanelController extends Controller
         array_shift($rows);
         $imported = 0;
 
+        $kelasMap = Kelas::all()->mapWithKeys(function ($k) {
+            return [strtoupper(str_replace(' ', '', $k->nama)) => $k->id];
+        });
+
         foreach ($rows as $row) {
             $nis = trim((string) ($row[0] ?? ''));
             $nama = trim((string) ($row[1] ?? ''));
             $namaKelas = trim((string) ($row[2] ?? ''));
-            if ($nis === '' || $nama === '') {
+            if ($nis === '' || $nama === '' || $namaKelas === '') {
                 continue;
             }
 
-            $kelas = Kelas::firstOrCreate([
-                'nama' => $namaKelas !== '' ? $namaKelas : 'Belum Ditentukan',
-            ]);
+            $keyKelas = strtoupper(str_replace(' ', '', $namaKelas));
+            $kelasId = $kelasMap->get($keyKelas);
+            if (!$kelasId) {
+                continue;
+            }
 
             Siswa::updateOrCreate(
                 ['nisn' => $nis],
                 [
                     'nama' => $nama,
-                    'kelas_id' => $kelas->id,
+                    'kelas_id' => $kelasId,
                     'status_yatim' => false,
                 ]
             );
