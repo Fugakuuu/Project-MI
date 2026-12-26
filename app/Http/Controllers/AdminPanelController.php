@@ -981,8 +981,8 @@ class AdminPanelController extends Controller
         });
 
         foreach ($dataRows as $row) {
-            $nama = trim((string) ($row[$colNama] ?? ''));
-            $namaKelas = trim((string) ($row[$colKelas] ?? ''));
+            $nama = preg_replace('/^[\p{Z}\p{C}]+|[\p{Z}\p{C}]+$/u', '', (string) ($row[$colNama] ?? ''));
+            $namaKelas = preg_replace('/^[\p{Z}\p{C}]+|[\p{Z}\p{C}]+$/u', '', (string) ($row[$colKelas] ?? ''));
 
             // Lewati baris sub-header (misal URUT / AYAH / IBU) atau baris kosong
             if ($nama === '' || $namaKelas === '' || strtoupper($nama) === 'NAMA SISWA') {
